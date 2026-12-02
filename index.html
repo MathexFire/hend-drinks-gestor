@@ -152,6 +152,19 @@
             <div class="stat-card"><span class="stat-title">Entradas extras</span><strong class="stat-value green-value" id="stat-entradas">R$ 0,00</strong><small>aportes e outras entradas</small></div>
           </div>
           <div id="finance-data-warning" class="finance-data-warning" role="status" aria-live="polite" style="display:none"></div>
+
+          <section class="panel" id="hend-backup-panel" style="margin:22px 0 28px;border-color:rgba(185,243,108,.2)">
+            <div class="panel-heading">
+              <div><span class="section-kicker">PROTEÇÃO DOS DADOS</span><h2>Backup diário</h2><p>Às 22h, o Hend Drinks prepara uma cópia dos dados neste aparelho.</p></div>
+              <span class="heading-status"><span class="live-pulse"></span> ROTINA 22:00</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:15px">
+              <button class="btn btn-primary" id="btn-backup-agora" onclick="gerarBackupManual()">＋ Gerar backup agora</button>
+              <button class="btn btn-secondary" id="btn-backup-baixar" onclick="baixarUltimoBackup()" disabled>↓ Baixar último backup (.zip)</button>
+            </div>
+            <p id="hend-backup-status" role="status" aria-live="polite" style="font-size:11px;color:var(--muted);margin:13px 0 0">O backup diário será criado quando o aplicativo estiver aberto após as 22h.</p>
+            <small style="display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top:8px">Os arquivos ficam guardados neste navegador/aparelho até serem baixados. Para manter uma cópia segura, baixe o ZIP e guarde também em outro local.</small>
+          </section>
           <div class="ai-box ai-finance"><div class="ai-title"><div class="ai-icon">✦</div><div><span class="section-kicker">LEITURA DO NEGÓCIO</span><strong>Consultor financeiro Gemini</strong><small>Indicadores calculados a partir dos seus registros.</small></div><button class="btn btn-quiet btn-sm" onclick="gerarDiagnosticoFinanceiroIA()">Gerar diagnóstico <span>↗</span></button></div><div class="ai-content" id="ai-financeiro-result">Clique em gerar diagnóstico para analisar os indicadores financeiros.</div></div>
           <div class="finance-content-grid"><div class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">ANÁLISE DE DESEMPENHO</span><h2>Movimento de vendas</h2><p>Compare a evolução por período ou forma de pagamento.</p></div><select class="form-control chart-select" id="select-grafico-tipo" onchange="renderizarGrafico()"><option value="dia">Vendas por dia</option><option value="mes">Vendas mensais</option><option value="pagamento">Meios de pagamento</option></select></div><div class="chart-wrap"><canvas id="chartFinanceiro"></canvas></div></div><div class="panel insight-panel"><span class="section-kicker">RESUMO DO PERÍODO</span><h2>Visão rápida</h2><div class="insight-row"><span>Vendas registradas</span><strong id="overview-sales">0</strong></div><div class="insight-row"><span>Faturamento</span><strong id="overview-revenue">R$ 0,00</strong></div><div class="insight-row"><span>Resultado líquido</span><strong id="overview-profit">R$ 0,00</strong></div><div class="insight-foot">Os números são atualizados com os dados registrados no sistema.</div></div></div>
           <div class="panel table-panel"><div class="panel-heading"><div><span class="section-kicker">PERFORMANCE DA EQUIPE</span><h2>Vendas e comissões por vendedor</h2><p>Detalhamento individual para conferência e fechamento de comissão.</p></div><span class="table-count">COMISSÕES</span></div><div class="table-scroll"><table class="vendedor-table"><thead><tr><th>Vendedor</th><th>Qtd. vendas</th><th>Total vendido</th><th>Comissão acumulada</th></tr></thead><tbody id="tabela-vendedores-comissoes"><tr><td colspan="4">Nenhuma venda registrada.</td></tr></tbody></table></div></div>
@@ -396,6 +409,7 @@
 </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
 
     // CREDENCIAIS SUPABASE
@@ -794,6 +808,7 @@
       renderizarHistoricoVendas();
       renderizarRelatorioVendedores();
       atualizarIndicadoresInterface();
+      if (eAdm) iniciarRotinaBackupDiario();
       
       // Executa diagnósticos de IA na inicialização
       gerarDiagnosticoEstoqueIA();
@@ -1810,6 +1825,227 @@
       if(error) return alert('A conta foi tratada, mas não foi possível atualizar a solicitação: '+error.message);
       await carregarUsuarios(); await carregarSolicitacoesExclusao(); renderizarEquipe();
     }
+
+
+    // HEND_BACKUP_DAILY_V1 — cópia local diária às 22h (horário do aparelho).
+    const HEND_BACKUP_DB = 'hend_drinks_backup_store_v1';
+    const HEND_BACKUP_STORE = 'backups';
+    const HEND_BACKUP_TABLES = ['produtos', 'vendas', 'despesas_extras', 'perfis_usuarios', 'solicitacoes_exclusao'];
+
+    function dataLocalBackup(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+    function nomeArquivoBackup(dateKey, hora) {
+      return 'HEND_DRINKS_BACKUP_' + dateKey + (hora ? '_' + hora : '') + '.zip';
+    }
+    function abrirBancoBackup() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('Este navegador não oferece armazenamento local para backups.'));
+        const request = indexedDB.open(HEND_BACKUP_DB, 1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains(HEND_BACKUP_STORE)) {
+            database.createObjectStore(HEND_BACKUP_STORE, { keyPath: 'dateKey' });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Não foi possível abrir o armazenamento de backup.'));
+      });
+    }
+    async function guardarBackupLocal(registro) {
+      const database = await abrirBancoBackup();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = database.transaction(HEND_BACKUP_STORE, 'readwrite');
+          tx.objectStore(HEND_BACKUP_STORE).put(registro);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error || new Error('Falha ao salvar backup no aparelho.'));
+          tx.onabort = () => reject(tx.error || new Error('Salvamento do backup cancelado.'));
+        });
+      } finally { database.close(); }
+    }
+    async function obterBackupLocal(dateKey) {
+      const database = await abrirBancoBackup();
+      try {
+        return await new Promise((resolve, reject) => {
+          const request = database.transaction(HEND_BACKUP_STORE, 'readonly').objectStore(HEND_BACKUP_STORE).get(dateKey);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error('Não foi possível consultar os backups.'));
+        });
+      } finally { database.close(); }
+    }
+    async function obterBackupMaisRecente() {
+      const database = await abrirBancoBackup();
+      try {
+        const registros = await new Promise((resolve, reject) => {
+          const request = database.transaction(HEND_BACKUP_STORE, 'readonly').objectStore(HEND_BACKUP_STORE).getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Não foi possível listar os backups.'));
+        });
+        return registros.sort((a, b) => String(b.dateKey).localeCompare(String(a.dateKey)))[0] || null;
+      } finally { database.close(); }
+    }
+    async function buscarTabelaCompletaBackup(nomeTabela) {
+      const linhas = [];
+      const tamanhoPagina = 1000;
+      for (let inicio = 0; ; inicio += tamanhoPagina) {
+        const resposta = await db.from(nomeTabela).select('*').range(inicio, inicio + tamanhoPagina - 1);
+        if (resposta.error) throw new Error('Falha ao copiar ' + nomeTabela + ': ' + resposta.error.message);
+        const lote = resposta.data || [];
+        linhas.push(...lote);
+        if (lote.length < tamanhoPagina) break;
+      }
+      if (nomeTabela === 'perfis_usuarios') {
+        return linhas.map(({ senha, ...perfilSemSenha }) => perfilSemSenha);
+      }
+      return linhas;
+    }
+    function escaparCsvBackup(valor) {
+      const texto = valor === null || valor === undefined ? '' :
+        (typeof valor === 'object' ? JSON.stringify(valor) : String(valor));
+      return '"' + texto.replace(/"/g, '""') + '"';
+    }
+    function montarCsvVendasBackup(vendasBackup) {
+      const cabecalho = ['id', 'data_hora', 'vendedor_id', 'vendedor_nome', 'total', 'comissao_total', 'forma_pagamento', 'itens'];
+      const linhas = [cabecalho.map(escaparCsvBackup).join(';')];
+      vendasBackup.forEach(v => linhas.push([
+        v.id, v.created_at, v.vendedor_id, v.vendedor_nome, v.total,
+        v.comissao_total, v.forma_pagamento, v.itens
+      ].map(escaparCsvBackup).join(';')));
+      return '\uFEFF' + linhas.join('\r\n');
+    }
+    async function montarArquivoBackupZip() {
+      if (typeof JSZip === 'undefined') throw new Error('O módulo de compactação não carregou. Verifique a conexão e tente novamente.');
+      const dados = {};
+      for (const tabela of HEND_BACKUP_TABLES) dados[tabela] = await buscarTabelaCompletaBackup(tabela);
+
+      const agora = new Date();
+      const dateKey = dataLocalBackup(agora);
+      const hora = String(agora.getHours()).padStart(2, '0') + String(agora.getMinutes()).padStart(2, '0');
+      const zip = new JSZip();
+      zip.file('LEIA-ME.txt',
+        'HEND DRINKS — BACKUP DE DADOS\n' +
+        'Gerado em: ' + agora.toLocaleString('pt-BR') + '\n\n' +
+        'Este arquivo contém os registros das tabelas do sistema em JSON e um CSV de vendas.\n' +
+        'Por segurança, senhas de usuários não são incluídas.\n' +
+        'As imagens dos produtos permanecem no Storage do Supabase; este backup preserva os endereços das imagens, não os arquivos de imagem.\n' +
+        'Guarde uma cópia deste ZIP fora do aparelho. A cópia local do navegador pode ser perdida ao limpar os dados do Chrome.\n'
+      );
+      const pasta = zip.folder('dados');
+      Object.entries(dados).forEach(([tabela, linhas]) => {
+        pasta.file(tabela + '.json', JSON.stringify(linhas, null, 2));
+      });
+      zip.file('vendas.csv', montarCsvVendasBackup(dados.vendas || []));
+      zip.file('manifesto.json', JSON.stringify({
+        sistema: 'Hend Drinks',
+        versao_backup: 1,
+        gerado_em: agora.toISOString(),
+        data_local: dateKey,
+        horario_local: hora,
+        tabelas: Object.fromEntries(Object.entries(dados).map(([nome, linhas]) => [nome, linhas.length])),
+        observacoes: ['Senhas excluídas.', 'Imagens preservadas por URL; arquivos de imagem não incorporados.']
+      }, null, 2));
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      return { blob, dateKey, hora, fileName: nomeArquivoBackup(dateKey, hora), counts: Object.fromEntries(Object.entries(dados).map(([nome, linhas]) => [nome, linhas.length])) };
+    }
+    function atualizarPainelBackup(mensagem) {
+      const status = document.getElementById('hend-backup-status');
+      const botao = document.getElementById('btn-backup-baixar');
+      if (status && mensagem) status.textContent = mensagem;
+      if (botao) botao.disabled = !window.hendUltimoBackupDisponivel;
+    }
+    function baixarBlobBackup(registro, nomeAlternativo) {
+      const url = URL.createObjectURL(registro.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeAlternativo || registro.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    async function carregarStatusBackup() {
+      try {
+        const ultimo = await obterBackupMaisRecente();
+        window.hendUltimoBackupDisponivel = ultimo;
+        if (ultimo) {
+          const quando = new Date(ultimo.createdAt).toLocaleString('pt-BR');
+          atualizarPainelBackup('Último backup guardado neste aparelho: ' + ultimo.dateKey + ' às ' + quando.split(' ')[1] + '. ' +
+            Object.entries(ultimo.counts || {}).map(([nome, qtd]) => nome + ': ' + qtd).join(' · '));
+        } else {
+          atualizarPainelBackup('Ainda não há backup guardado neste aparelho. O primeiro automático será preparado após as 22h.');
+        }
+      } catch (erro) {
+        atualizarPainelBackup('Armazenamento local indisponível: ' + erro.message);
+      }
+    }
+    async function executarBackupDiarioSeNecessario() {
+      if (!usuarioAtual || usuarioAtual.cargo !== 'ADM') return;
+      const agora = new Date();
+      if (agora.getHours() < 22) return;
+      const hoje = dataLocalBackup(agora);
+      const existente = await obterBackupLocal(hoje);
+      if (existente) return;
+      atualizarPainelBackup('Preparando o backup diário das 22h… mantenha o aplicativo aberto.');
+      const resultado = await montarArquivoBackupZip();
+      const registro = { dateKey: resultado.dateKey, hora: resultado.hora, fileName: resultado.fileName, blob: resultado.blob, counts: resultado.counts, createdAt: new Date().toISOString() };
+      await guardarBackupLocal(registro);
+      window.hendUltimoBackupDisponivel = registro;
+      atualizarPainelBackup('Backup diário de hoje criado e guardado neste aparelho. Toque em “Baixar último backup” para salvar o ZIP também na pasta Downloads.');
+    }
+    async function iniciarRotinaBackupDiario() {
+      if (!usuarioAtual || usuarioAtual.cargo !== 'ADM') return;
+      await carregarStatusBackup();
+      try { await executarBackupDiarioSeNecessario(); }
+      catch (erro) { atualizarPainelBackup('Não foi possível criar o backup automático: ' + erro.message); }
+      if (window.hendBackupTimer) clearInterval(window.hendBackupTimer);
+      window.hendBackupTimer = setInterval(async () => {
+        if (document.visibilityState !== 'visible') return;
+        try { await executarBackupDiarioSeNecessario(); }
+        catch (erro) { console.error('Backup diário Hend Drinks:', erro); atualizarPainelBackup('Falha ao criar backup: ' + erro.message); }
+      }, 60000);
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible') {
+          try { await executarBackupDiarioSeNecessario(); }
+          catch (erro) { console.error('Backup diário Hend Drinks:', erro); }
+        }
+      });
+    }
+    async function gerarBackupManual() {
+      if (!exigirAdmin()) return;
+      const hoje = dataLocalBackup();
+      const anterior = await obterBackupLocal(hoje).catch(() => null);
+      if (anterior && !confirm('Já existe um backup de hoje neste aparelho. Deseja substituir a cópia local de hoje por uma versão atualizada? Os arquivos ZIP que você já baixou não serão alterados.')) return;
+      const botao = document.getElementById('btn-backup-agora');
+      if (botao) { botao.disabled = true; botao.textContent = 'Preparando backup…'; }
+      try {
+        const resultado = await montarArquivoBackupZip();
+        const registro = { dateKey: resultado.dateKey, hora: resultado.hora, fileName: resultado.fileName, blob: resultado.blob, counts: resultado.counts, createdAt: new Date().toISOString() };
+        await guardarBackupLocal(registro);
+        window.hendUltimoBackupDisponivel = registro;
+        atualizarPainelBackup('Backup atualizado e guardado neste aparelho. Você já pode baixar o arquivo ZIP.');
+        baixarBlobBackup(registro);
+      } catch (erro) {
+        alert('Não foi possível gerar o backup: ' + erro.message);
+        atualizarPainelBackup('Falha no backup: ' + erro.message);
+      } finally {
+        if (botao) { botao.disabled = false; botao.textContent = '＋ Gerar backup agora'; }
+      }
+    }
+    async function baixarUltimoBackup() {
+      if (!exigirAdmin()) return;
+      try {
+        const registro = window.hendUltimoBackupDisponivel || await obterBackupMaisRecente();
+        if (!registro) return alert('Ainda não existe backup salvo neste aparelho. Gere um primeiro backup.');
+        const escolha = confirm('OK: baixar com o nome padrão e a data. Cancelar: baixar uma cópia com horário no nome.\n\nO Chrome controla arquivos repetidos e pode acrescentar “(1)” ao nome; o site não pode substituir diretamente um arquivo da pasta Downloads.');
+        const nome = escolha ? registro.fileName : nomeArquivoBackup(registro.dateKey, String(registro.hora || '0000') + '_COPIA');
+        baixarBlobBackup(registro, nome);
+      } catch (erro) { alert('Não foi possível acessar o backup: ' + erro.message); }
+    }
+
 
     // --- MODAIS GERAIS ---
 
