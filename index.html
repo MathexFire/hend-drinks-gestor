@@ -1939,6 +1939,7 @@
         pasta.file(tabela + '.json', JSON.stringify(linhas, null, 2));
       });
       zip.file('vendas.csv', montarCsvVendasBackup(dados.vendas || []));
+      zip.file('dados/configuracoes_locais.json', JSON.stringify({ historico_meta_estoque: (() => { try { return JSON.parse(localStorage.getItem(CHAVE_META_ESTOQUE) || '{}'); } catch (_) { return {}; } })() }, null, 2));
       zip.file('manifesto.json', JSON.stringify({
         sistema: 'Hend Drinks',
         versao_backup: 1,
@@ -1988,10 +1989,10 @@
       if (agora.getHours() < 22) return;
       const hoje = dataLocalBackup(agora);
       const existente = await obterBackupLocal(hoje);
-      if (existente) return;
+      if (existente && Number(String(existente.hora || '0000').slice(0, 2)) >= 22) return;
       atualizarPainelBackup('Preparando o backup diário das 22h… mantenha o aplicativo aberto.');
       const resultado = await montarArquivoBackupZip();
-      const registro = { dateKey: resultado.dateKey, hora: resultado.hora, fileName: resultado.fileName, blob: resultado.blob, counts: resultado.counts, createdAt: new Date().toISOString() };
+      const registro = { dateKey: resultado.dateKey, hora: resultado.hora, fileName: resultado.fileName, blob: resultado.blob, counts: resultado.counts, source: 'automatico', createdAt: new Date().toISOString() };
       await guardarBackupLocal(registro);
       window.hendUltimoBackupDisponivel = registro;
       atualizarPainelBackup('Backup diário de hoje criado e guardado neste aparelho. Toque em “Baixar último backup” para salvar o ZIP também na pasta Downloads.');
