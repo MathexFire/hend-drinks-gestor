@@ -139,7 +139,7 @@
         </section>
 
         <section class="tab-content" id="tab-financeiro">
-          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> DESEMPENHO DO NEGÓCIO</div><h1>Financeiro<span class="heading-dot">.</span></h1><p>Faturamento, custos e comissões em uma visão unificada.</p></div><div class="page-actions"><button class="btn btn-secondary" onclick="abrirModalDespesaExtra()">＋ Custo / entrada</button><button class="btn btn-danger btn-sm" id="btn-reset-total-vendas" onclick="resetarTodasVendasTotalmente()" style="display:none">Reset total</button></div></div>
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> DESEMPENHO DO NEGÓCIO</div><h1>Financeiro<span class="heading-dot">.</span></h1><p>Faturamento, custos e comissões em uma visão unificada.</p></div><div class="page-actions"><button class="btn btn-secondary" onclick="abrirModalDespesaExtra()">＋ Custo / entrada</button></div></div>
           <div class="finance-top-highlights">
             <div class="finance-highlight"><div><span class="section-kicker">RESULTADO ACUMULADO</span><span class="finance-highlight-label">Lucro líquido estimado</span><strong id="stat-lucro">R$ 0,00</strong><small>Vendas − CMV − comissões − despesas operacionais</small></div><div class="finance-highlight-mark">↗</div></div>
             <div class="finance-highlight stock-goal-highlight"><div><span class="section-kicker">DESAFIO DO MÊS</span><span class="finance-highlight-label">Meta de vendas do mês</span><strong id="stock-goal-target">R$ 0,00</strong><div class="stock-goal-progress"><span id="stock-goal-progress-bar"></span></div><div class="stock-goal-details"><span>Estoque considerado: <strong id="stock-goal-current" class="stock-goal-red">R$ 0,00</strong></span><span>Entradas no mês: <strong id="stock-goal-additions" class="stock-goal-red">R$ 0,00</strong></span><span>Vendido no mês: <strong id="stock-goal-sales">R$ 0,00</strong></span><span><span id="stock-goal-result-label">Falta para a meta</span>: <strong id="stock-goal-missing">R$ 0,00</strong></span></div><small id="stock-goal-caption">Meta calculada a partir do estoque inicial + entradas + R$ 100.</small></div><div class="finance-highlight-mark">◆</div></div>
@@ -767,7 +767,6 @@
 
       const eAdm = usuarioAtual.cargo === 'ADM';
       document.getElementById('btn-novo-produto').style.display = eAdm ? 'inline-flex' : 'none';
-      document.getElementById('btn-reset-total-vendas').style.display = eAdm ? 'inline-flex' : 'none';
       document.querySelectorAll('.nav-tabs .tab-btn').forEach(btn => {
         btn.style.display = (eAdm || btn.dataset.tab === 'vendas') ? '' : 'none';
       });
@@ -1288,7 +1287,7 @@
       }
     }
 
-    // --- REMOÇÃO E RESET DE VENDAS (SÓ ADM) ---
+    // --- HISTÓRICO E REMOÇÃO INDIVIDUAL DE VENDAS ---
 
     function renderizarHistoricoVendas() {
       const div = document.getElementById('lista-historico-vendas');
@@ -1364,27 +1363,6 @@
 
       alert('Venda removida com sucesso!');
       await carregarVendas();
-      atualizarFinanceiro();
-      renderizarHistoricoVendas();
-      renderizarRelatorioVendedores();
-      gerarDiagnosticoFinanceiroIA();
-    }
-
-    async function resetarTodasVendasTotalmente() {
-      if (!exigirAdmin()) return;
-      if (!confirm('🚨 ATENÇÃO ADMINISTRADOR!\n\nEsta ação irá APAGAR TODAS AS VENDAS E DESPESAS do banco de dados para você reiniciar seus testes do zero.\n\nTem certeza absoluta?')) return;
-
-      const palavra = prompt('Para confirmar a exclusão TOTAL, digite "ZERAR" abaixo:');
-      if (palavra !== 'ZERAR') {
-        return alert('Ação cancelada. Palavra de confirmação incorreta.');
-      }
-
-      await db.from('vendas').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await db.from('despesas_extras').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-
-      alert('🧹 Reset Concluído! Todas as vendas e registros de testes foram zerados.');
-      await carregarVendas();
-      await carregarDespesasExtras();
       atualizarFinanceiro();
       renderizarHistoricoVendas();
       renderizarRelatorioVendedores();
