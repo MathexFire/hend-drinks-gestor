@@ -55,3 +55,14 @@ A decisão é feita no banco, sob bloqueio transacional, e os dois espaços são
 Na base atual do Hend Drinks já existem dois perfis ADM ativos; a migração reserva esses dois espaços para eles. Portanto, nenhum novo cadastro será promovido automaticamente a ADM nesta instalação: os próximos entram pendentes. A migração não altera os perfis, vendas, estoque ou despesas existentes.
 
 O cadastro manual de um colaborador feito por um ADM continua sendo uma ação administrativa explícita; a regra de pendência automática se aplica a novos cadastros sociais espontâneos.
+
+
+## Tela de acesso e alternativa por e-mail
+
+A tela principal prioriza os botões Google e Apple. No primeiro uso, o Supabase OAuth cria a identidade Auth e a Edge Function `hend-social-auth` cria/vincula automaticamente o perfil Hend Drinks, aplicando a regra de duas vagas ADM e demais cadastros pendentes. Nos acessos seguintes, a identidade existente é reconhecida e o perfil é reutilizado.
+
+O último método utilizado (Google, Apple ou e-mail) fica salvo apenas no armazenamento local do navegador e aparece como um pequeno indicador na tela de acesso.
+
+A opção **Outra forma de entrar** fica recolhida e é secundária. Ela usa link mágico por e-mail (`signInWithOtp`), sem senha. Depois que a pessoa confirma o link, a sessão é validada pela mesma Edge Function e o perfil é criado/vinculado com as mesmas regras de aprovação.
+
+O fallback por e-mail depende de envio de e-mail funcional no Supabase Auth e da URL atual do site estar autorizada em Authentication → URL Configuration → Redirect URLs. Não é uma rota independente que contorna a aprovação administrativa.
