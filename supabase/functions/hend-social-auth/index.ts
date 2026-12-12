@@ -109,15 +109,15 @@ Deno.serve(async (req: Request) => {
         }
       } else {
         const nome = cleanName(user, email);
-        const { data: created, error: createError } = await admin
-          .from("perfis_usuarios")
-          .insert([{
-            nome, email, cargo: "Vendedor", status: "pendente",
-            auth_user_id: user.id, senha: null, is_owner: false,
-          }])
-          .select("id,nome,email,cargo,status,is_owner,auth_user_id")
-          .single();
+        // The database serializes this bootstrap decision with an advisory lock.
+        // Exactly the first two registrations become active ADM; every later
+        // registration is created as a pending Vendedor.
+        const { data: created, error: createError } = await admin.rpc(
+          "create_hend_social_profile",
+          { p_nome: nome, p_email: email, p_auth_user_id: user.id },
+        );
         if (createError || !created) {
+          console.error("create_hend_social_profile:", createError);
           return reply(409, { error: "Não foi possível criar a solicitação. Se você já tentou entrar, peça ao administrador para verificar os cadastros pendentes." });
         }
         linked = created;
