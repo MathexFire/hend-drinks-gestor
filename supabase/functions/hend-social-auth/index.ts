@@ -16,7 +16,8 @@ function cleanName(user: any, email: string) {
   const appleName = meta.name && typeof meta.name === "object"
     ? [meta.name.firstName, meta.name.lastName].filter(Boolean).join(" ")
     : "";
-  return String(meta.full_name || meta.name || appleName || email.split("@")[0]).trim().slice(0, 120);
+  const plainName = typeof meta.name === "string" ? meta.name : appleName;
+  return String(meta.full_name || plainName || email.split("@")[0]).trim().slice(0, 120);
 }
 
 Deno.serve(async (req: Request) => {
