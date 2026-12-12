@@ -1836,8 +1836,9 @@
       const pedido=solicitacoesExclusao.find(x=>x.id===id); if(!pedido) return;
       if(aprovar) {
         if(!confirm(`Excluir o perfil de ${pedido.nome}? As vendas e registros históricos não serão apagados.`)) return;
-        const {error:delError}=await db.from('perfis_usuarios').delete().eq('id',pedido.user_id);
-        if(delError) return alert('Não foi possível excluir o perfil: '+delError.message);
+        try {
+          await hendUserAdminCall({action:'delete_profile',profile_id:pedido.user_id});
+        } catch(e) { return alert('Não foi possível excluir o perfil: '+e.message); }
       }
       const {error}=await db.from('solicitacoes_exclusao').update({status:aprovar?'aprovada':'recusada',reviewed_at:new Date().toISOString()}).eq('id',id);
       if(error) return alert('A conta foi tratada, mas não foi possível atualizar a solicitação: '+error.message);
