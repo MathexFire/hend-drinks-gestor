@@ -388,7 +388,7 @@
       const chipText = getEl('auth-last-used-chip-text');
       if (google) google.style.order = '0';
       if (apple) apple.style.order = '0';
-      const providerName = last === 'google' ? 'Google' : last === 'apple' ? 'Apple' : '';
+      const providerName = last === 'google' ? 'Google' : last === 'apple' ? 'Apple' : last === 'email' ? 'E-mail' : '';
       if (label) label.textContent = providerName ? 'Você usou ' + providerName + ' por último.' : 'Google e Apple são as formas principais de acesso.';
       if (chip) chip.hidden = !providerName;
       if (chipText && providerName) chipText.textContent = 'Último acesso: ' + providerName;
