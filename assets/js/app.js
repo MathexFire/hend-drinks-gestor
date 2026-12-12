@@ -384,9 +384,58 @@
       const google = getEl('btn-login-google');
       const apple = getEl('btn-login-apple');
       const label = getEl('auth-last-used');
-      if (google) google.style.order = last === 'google' ? '-1' : '0';
-      if (apple) apple.style.order = last === 'apple' ? '-1' : '0';
-      if (label) label.textContent = last === 'google' ? 'Último usado: Google' : last === 'apple' ? 'Último usado: Apple' : 'Escolha como deseja entrar';
+      const chip = getEl('auth-last-used-chip');
+      const chipText = getEl('auth-last-used-chip-text');
+      if (google) google.style.order = '0';
+      if (apple) apple.style.order = '0';
+      const providerName = last === 'google' ? 'Google' : last === 'apple' ? 'Apple' : '';
+      if (label) label.textContent = providerName ? 'Você usou ' + providerName + ' por último.' : 'Google e Apple são as formas principais de acesso.';
+      if (chip) chip.hidden = !providerName;
+      if (chipText && providerName) chipText.textContent = 'Último acesso: ' + providerName;
+    }
+
+    function alternarAcessoEmail() {
+      const panel = getEl('auth-email-fallback');
+      const toggle = getEl('auth-email-toggle');
+      const icon = getEl('auth-email-toggle-icon');
+      if (!panel || !toggle) return;
+      const open = panel.hidden;
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (icon) icon.textContent = open ? '−' : '＋';
+      if (open) getEl('auth-email-input')?.focus();
+    }
+
+    async function enviarLinkAcessoEmail(event) {
+      event?.preventDefault();
+      const input = getEl('auth-email-input');
+      const button = getEl('auth-email-submit');
+      const status = getEl('auth-status-message');
+      const email = String(input?.value || '').trim().toLowerCase();
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (status) status.textContent = 'Digite um e-mail válido.';
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = 'Enviando link…'; }
+      if (status) status.textContent = '';
+      try {
+        localStorage.setItem(AUTH_LAST_PROVIDER_KEY, 'email');
+        const { error } = await db.auth.signInWithOtp({
+          email,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname,
+            shouldCreateUser: true,
+            data: { full_name: email.split('@')[0], preferred_auth_method: 'email' }
+          }
+        });
+        if (error) throw error;
+        if (status) status.textContent = 'Se o endereço puder receber acesso, enviaremos um link seguro. Confira sua caixa de entrada e o spam.';
+      } catch (error) {
+        console.error('Falha no acesso por e-mail:', error);
+        if (status) status.textContent = 'Não foi possível enviar o link agora. Verifique a configuração de e-mail do Supabase ou tente Google/Apple.';
+      } finally {
+        if (button) { button.disabled = false; button.innerHTML = 'Enviar link seguro <span>↗</span>'; }
+      }
     }
 
     async function processarLoginSocial(provider) {
