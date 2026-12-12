@@ -1043,7 +1043,7 @@
     }
 
     async function carregarUsuarios() {
-      const { data } = await db.from('perfis_usuarios').select('*').order('created_at', { ascending: false });
+      const { data } = await db.from('perfis_usuarios').select('id,nome,email,cargo,status,created_at,is_owner,auth_user_id').order('created_at', { ascending: false });
       if (data) usuariosList = data || [];
     }
 
