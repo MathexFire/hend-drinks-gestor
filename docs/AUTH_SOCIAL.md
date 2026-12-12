@@ -42,5 +42,6 @@ Callback do Supabase:
 ## Cuidados
 - Não colocar Client Secret, Apple private key, Service Role Key ou NVIDIA key no frontend ou no Git.
 - O botão social só funcionará depois que cada provedor estiver habilitado com credenciais válidas no Supabase.
-- Apple pode fornecer um endereço relay privado; se ele não corresponder ao e-mail de um perfil já cadastrado, o acesso será criado como pendente para aprovação e associação manual.
+- Para o primeiro acesso Apple a um perfil já cadastrado, prefira compartilhar o e-mail real; se escolher Ocultar meu e-mail, a Apple pode fornecer um endereço relay diferente, que será tratado como novo cadastro pendente até o ADM revisar a associação.
+- Se o provedor atualizar o e-mail depois de uma conta já estar vinculada, a função procura primeiro pelo Auth UID e preserva o perfil e suas permissões ao sincronizar o e-mail confirmado.
 - Não apagar usuários Auth nem perfis existentes durante a migração. A exclusão de perfil é ação administrativa separada e não faz parte do login.
