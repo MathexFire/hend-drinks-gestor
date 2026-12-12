@@ -933,12 +933,13 @@
       if (!exigirAdmin()) return;
       if (!confirm('Deseja realmente excluir esta venda? O valor será removido do relatório financeiro.')) return;
 
-      const { error } = await db.from('vendas').delete().eq('id', vendaId);
+      const { error } = await db.rpc('hend_delete_sale', { p_sale_id: vendaId });
       if (error) {
-        return alert('Erro ao excluir venda.');
+        console.error('Falha ao estornar venda:', error);
+        return alert(error.message || 'Não foi possível estornar a venda. Nenhum dado foi alterado.');
       }
 
-      alert('Venda removida com sucesso!');
+      alert('Venda estornada. O estoque dos produtos foi restaurado e o registro saiu dos relatórios.');
       await carregarVendas();
       atualizarFinanceiro();
       renderizarHistoricoVendas();
