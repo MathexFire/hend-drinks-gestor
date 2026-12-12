@@ -230,8 +230,20 @@ Contexto atual do sistema: ${JSON.stringify(context)}`;
       action = null;
       parsed.reply = "Posso ajudar com informações do produto, mas somente um administrador pode cadastrar ou editar o estoque.";
     }
-    if (action?.type === "create_product" && imageData(body.image_data_url)) action.imagem_data_url = body.image_data_url;
-    if (action && action.type === "update_product" && imageData(body.image_data_url)) action.imagem_data_url = body.image_data_url;
+    if (action?.type === "create_product") {
+      const complete = String(action.nome || "").trim() && money(action.custo) >= 0 && money(action.preco) > 0 && Number.isFinite(Number(action.estoque)) && money(action.estoque) >= 0;
+      if (!complete) { action = null; parsed.reply = "Para cadastrar, preciso do nome, custo, preço de venda e quantidade inicial."; }
+    }
+    if (action?.type === "update_product") {
+      const found = products.some((p:any) => String(p.id) === String(action.produto_id));
+      if (!found) { action = null; parsed.reply = "Não consegui identificar com segurança qual produto deve ser editado. Diga o nome exato."; }
+    }
+    if (action?.type === "create_sale") {
+      const items = Array.isArray(action.itens) ? action.itens : [];
+      const valid = items.length > 0 && items.every((item:any) => products.some((p:any) => String(p.id) === String(item.produto_id)) && Number.isInteger(Number(item.quantidade)) && Number(item.quantidade) > 0);
+      if (!valid) { action = null; parsed.reply = "Não consegui identificar todos os produtos e quantidades da venda. Pode confirmar os nomes e quantidades?"; }
+    }
+    if ((action?.type === "create_product" || action?.type === "update_product") && imageData(body.image_data_url)) action.imagem_data_url = body.image_data_url;
 
     return reply(200,{reply:parsed.reply,action,model:MODEL,image_description:imageDescription,requires_confirmation:!!action});
   } catch (error) {
