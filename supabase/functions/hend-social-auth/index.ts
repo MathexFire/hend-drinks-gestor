@@ -44,52 +44,84 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: profile, error: lookupError } = await admin
+    // Prefer the stable Auth UID first. This preserves the same profile if a
+    // user later changes the email address at Google or Apple.
+    const { data: byAuthId, error: authLookupError } = await admin
       .from("perfis_usuarios")
       .select("id,nome,email,cargo,status,is_owner,auth_user_id")
-      .ilike("email", email)
+      .eq("auth_user_id", user.id)
       .maybeSingle();
+    if (authLookupError) return reply(500, { error: "Não foi possível consultar o vínculo da conta." });
 
-    if (lookupError) return reply(500, { error: "Não foi possível consultar o cadastro da equipe." });
-
-    let linked = profile;
-    if (profile) {
-      if (profile.auth_user_id && profile.auth_user_id !== user.id) {
-        return reply(409, { error: "Este e-mail já está vinculado a outra identidade. O administrador precisa revisar o vínculo antes de liberar o acesso." });
-      }
-      if (!profile.auth_user_id) {
-        const { data: updated, error: linkError } = await admin
+    let linked = byAuthId;
+    if (byAuthId) {
+      if (String(byAuthId.email).toLowerCase() !== email) {
+        const { data: emailOwner, error: emailLookupError } = await admin
           .from("perfis_usuarios")
-          .update({ auth_user_id: user.id, senha: null })
-          .eq("id", profile.id)
-          .is("auth_user_id", null)
-          .select("id,nome,email,cargo,status,is_owner,auth_user_id")
+          .select("id")
+          .eq("email", email)
           .maybeSingle();
-        if (linkError) return reply(500, { error: "Não foi possível vincular sua identidade ao cadastro existente." });
-        if (updated) linked = updated;
-        else {
-          const { data: refreshed } = await admin.from("perfis_usuarios")
-            .select("id,nome,email,cargo,status,is_owner,auth_user_id").eq("id", profile.id).maybeSingle();
-          if (!refreshed || refreshed.auth_user_id !== user.id) {
-            return reply(409, { error: "O vínculo da conta mudou durante o acesso. Peça uma revisão ao administrador." });
-          }
-          linked = refreshed;
+        if (emailLookupError) return reply(500, { error: "Não foi possível validar o novo e-mail." });
+        if (emailOwner && emailOwner.id !== byAuthId.id) {
+          return reply(409, { error: "Este e-mail já pertence a outro perfil. Peça ao administrador para revisar o cadastro." });
         }
+        const { data: renamed, error: renameError } = await admin
+          .from("perfis_usuarios")
+          .update({ email })
+          .eq("id", byAuthId.id)
+          .select("id,nome,email,cargo,status,is_owner,auth_user_id")
+          .single();
+        if (renameError || !renamed) return reply(500, { error: "Não foi possível atualizar o e-mail verificado do perfil." });
+        linked = renamed;
       }
     } else {
-      const nome = cleanName(user, email);
-      const { data: created, error: createError } = await admin
+      const { data: profile, error: lookupError } = await admin
         .from("perfis_usuarios")
-        .insert([{
-          nome, email, cargo: "Vendedor", status: "pendente",
-          auth_user_id: user.id, senha: null, is_owner: false,
-        }])
         .select("id,nome,email,cargo,status,is_owner,auth_user_id")
-        .single();
-      if (createError || !created) {
-        return reply(409, { error: "Não foi possível criar a solicitação. Se você já tentou entrar, peça ao administrador para verificar os cadastros pendentes." });
+        .eq("email", email)
+        .maybeSingle();
+
+      if (lookupError) return reply(500, { error: "Não foi possível consultar o cadastro da equipe." });
+      linked = profile;
+
+      if (profile) {
+        if (profile.auth_user_id && profile.auth_user_id !== user.id) {
+          return reply(409, { error: "Este e-mail já está vinculado a outra identidade. O administrador precisa revisar o vínculo antes de liberar o acesso." });
+        }
+        if (!profile.auth_user_id) {
+          const { data: updated, error: linkError } = await admin
+            .from("perfis_usuarios")
+            .update({ auth_user_id: user.id, senha: null })
+            .eq("id", profile.id)
+            .is("auth_user_id", null)
+            .select("id,nome,email,cargo,status,is_owner,auth_user_id")
+            .maybeSingle();
+          if (linkError) return reply(500, { error: "Não foi possível vincular sua identidade ao cadastro existente." });
+          if (updated) linked = updated;
+          else {
+            const { data: refreshed } = await admin.from("perfis_usuarios")
+              .select("id,nome,email,cargo,status,is_owner,auth_user_id").eq("id", profile.id).maybeSingle();
+            if (!refreshed || refreshed.auth_user_id !== user.id) {
+              return reply(409, { error: "O vínculo da conta mudou durante o acesso. Peça uma revisão ao administrador." });
+            }
+            linked = refreshed;
+          }
+        }
+      } else {
+        const nome = cleanName(user, email);
+        const { data: created, error: createError } = await admin
+          .from("perfis_usuarios")
+          .insert([{
+            nome, email, cargo: "Vendedor", status: "pendente",
+            auth_user_id: user.id, senha: null, is_owner: false,
+          }])
+          .select("id,nome,email,cargo,status,is_owner,auth_user_id")
+          .single();
+        if (createError || !created) {
+          return reply(409, { error: "Não foi possível criar a solicitação. Se você já tentou entrar, peça ao administrador para verificar os cadastros pendentes." });
+        }
+        linked = created;
       }
-      linked = created;
     }
 
     const status = String(linked.status || "").toLowerCase();
