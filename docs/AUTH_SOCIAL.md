@@ -45,3 +45,13 @@ Callback do Supabase:
 - Para o primeiro acesso Apple a um perfil já cadastrado, prefira compartilhar o e-mail real; se escolher Ocultar meu e-mail, a Apple pode fornecer um endereço relay diferente, que será tratado como novo cadastro pendente até o ADM revisar a associação.
 - Se o provedor atualizar o e-mail depois de uma conta já estar vinculada, a função procura primeiro pelo Auth UID e preserva o perfil e suas permissões ao sincronizar o e-mail confirmado.
 - Não apagar usuários Auth nem perfis existentes durante a migração. A exclusão de perfil é ação administrativa separada e não faz parte do login.
+
+## Bootstrap dos dois primeiros administradores
+
+Em uma instalação sem perfis, os dois primeiros cadastros sociais novos recebem automaticamente `cargo = ADM` e `status = ativo`. A partir do terceiro, o cadastro é criado como `Vendedor` com `status = pendente`, sem acesso até aprovação por um ADM ativo.
+
+A decisão é feita no banco, sob bloqueio transacional, e os dois espaços são registrados em `private.hend_auth_bootstrap_admin_slots`. Isso evita que dois cadastros simultâneos ocupem indevidamente o mesmo espaço. Os espaços não são liberados se um perfil for posteriormente bloqueado ou removido.
+
+Na base atual do Hend Drinks já existem dois perfis ADM ativos; a migração reserva esses dois espaços para eles. Portanto, nenhum novo cadastro será promovido automaticamente a ADM nesta instalação: os próximos entram pendentes. A migração não altera os perfis, vendas, estoque ou despesas existentes.
+
+O cadastro manual de um colaborador feito por um ADM continua sendo uma ação administrativa explícita; a regra de pendência automática se aplica a novos cadastros sociais espontâneos.
