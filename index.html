@@ -406,7 +406,7 @@
 </div>
 <div class="form-group">
 <label>Senha Inicial</label>
-<input class="form-control" id="usr-senha" type="password" value="123456"/>
+<input class="form-control" id="usr-senha" type="password" placeholder="Mínimo de 8 caracteres"/>
 </div>
 <div class="form-group">
 <label>Cargo / Permissão</label>
@@ -936,23 +936,22 @@
 
     async function processarSolicitacaoCadastro() {
       const nome = document.getElementById('signup-nome').value.trim();
-      const email = document.getElementById('signup-email').value.trim();
+      const email = document.getElementById('signup-email').value.trim().toLowerCase();
       const senha = document.getElementById('signup-senha').value;
       const confirm = document.getElementById('signup-senha-confirm').value;
       if (senha !== confirm) return alert('As senhas digitadas não coincidem.');
       if (senha.length < 8) return alert('Crie uma senha com pelo menos 8 caracteres.');
-      const { data, error } = await db.auth.signUp({ email, password: senha });
-      if (error || !data?.user) return alert('Não foi possível enviar seu cadastro: ' + (error?.message || 'Tente novamente.'));
-      const { error: profileError } = await db.from('perfis_usuarios').insert([{
-        nome, email, cargo: 'Vendedor', status: 'pendente', auth_user_id: data.user.id, senha: null
-      }]);
-      if (profileError) {
-        alert('A conta de autenticação foi criada, mas não foi possível criar o perfil. Peça ao administrador para concluir o vínculo.');
-        return;
-      }
-      alert('Solicitação enviada! Confirme seu e-mail, se solicitado, e aguarde a aprovação do administrador.');
-      mudarAuthTab('login');
-      document.getElementById('login-email').value = email;
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/hend-user-admin', {
+          method:'POST', headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},
+          body:JSON.stringify({action:'register_request',nome,email,password:senha})
+        });
+        const result = await response.json();
+        if (!response.ok) return alert(result.error || 'Não foi possível enviar seu cadastro.');
+        alert(result.message || 'Solicitação enviada ao administrador.');
+        mudarAuthTab('login');
+        document.getElementById('login-email').value = email;
+      } catch(e) { alert('Falha ao conectar ao serviço de cadastro. Tente novamente.'); }
     }
 
     async function processarRecuperacaoSenha() {
@@ -1687,11 +1686,12 @@
 
     async function rejeitarUsuario(id) {
       if (!exigirAdmin()) return;
-      if (confirm('Deseja rejeitar e remover esta solicitação?')) {
-        await db.from('perfis_usuarios').delete().eq('id', id);
-        await carregarUsuarios();
-        renderizarEquipe();
-      }
+      if (!confirm('Deseja rejeitar e remover esta solicitação?')) return;
+      try {
+        const result = await hendUserAdminCall({action:'delete_profile',profile_id:id});
+        if (!result.ok) return alert(result.error || 'Não foi possível remover o perfil.');
+        await carregarUsuarios(); renderizarEquipe();
+      } catch(e) { alert(e.message); }
     }
 
     async function alternarStatusUsuario(id, statusAtual) {
@@ -1719,35 +1719,31 @@
       if (!exigirAdmin()) return;
       const id = document.getElementById('reset-user-id').value;
       const novaSenha = document.getElementById('reset-nova-senha-adm').value;
-
-      if (!novaSenha || novaSenha.length < 6) {
-        return alert('Digite uma nova senha com pelo menos 6 caracteres.');
-      }
-
-      await db.from('perfis_usuarios').update({ senha: novaSenha }).eq('id', id);
-      alert('Senha do colaborador redefinida com sucesso!');
-      fecharModais();
-      await carregarUsuarios();
-      renderizarEquipe();
+      if (!novaSenha || novaSenha.length < 8) return alert('Digite uma nova senha com pelo menos 8 caracteres.');
+      try {
+        const result = await hendUserAdminCall({action:'reset_password',profile_id:id,password:novaSenha});
+        if (!result.ok) return alert(result.error || 'Não foi possível redefinir a senha.');
+        alert(result.message || 'Senha atualizada.');
+        fecharModais(); await carregarUsuarios(); renderizarEquipe();
+      } catch(e) { alert(e.message); }
     }
 
     async function salvarNovoUsuario() {
       if (!exigirAdmin()) return;
       const nome = document.getElementById('usr-nome').value.trim();
-      const email = document.getElementById('usr-email').value.trim();
+      const email = document.getElementById('usr-email').value.trim().toLowerCase();
       const senha = document.getElementById('usr-senha').value;
       const cargo = document.getElementById('usr-cargo').value;
-
       if (!nome || !email) return alert('Preencha o nome e o e-mail do colaborador.');
-
-      await db.from('perfis_usuarios').insert([{ nome, email, senha, cargo, status: 'ativo' }]);
-      fecharModais();
-      await carregarUsuarios();
-      renderizarEquipe();
+      if (senha.length < 8) return alert('A senha inicial deve ter pelo menos 8 caracteres.');
+      try {
+        const result = await hendUserAdminCall({action:'create_user',nome,email,password:senha,cargo});
+        if (!result.ok) return alert(result.error || 'Não foi possível criar a conta.');
+        fecharModais(); document.getElementById('usr-nome').value=''; document.getElementById('usr-email').value=''; document.getElementById('usr-senha').value='';
+        await carregarUsuarios(); renderizarEquipe(); alert(result.message || 'Usuário criado com sucesso.');
+      } catch(e) { alert(e.message); }
     }
 
-    // Padroniza todas as fotos de produto em 1080 x 1070 px.
-    // O enquadramento usa "cover" centralizado: preserva as proporções e não estica a imagem.
     function compactarFotoProduto(file) {
       return new Promise((resolve,reject)=>{
         const reader=new FileReader();
@@ -1806,10 +1802,16 @@
       if(!nome||!email) return alert('Informe seu nome e e-mail.');
       if(senha && senha.length<8) return alert('A nova senha deve ter pelo menos 8 caracteres.');
       if(senha!==confirmacao) return alert('A confirmação da senha não corresponde.');
-      const atualizacao={nome,email}; if(senha) atualizacao.senha=senha;
-      const {error}=await db.from('perfis_usuarios').update(atualizacao).eq('id',usuarioAtual.id);
-      if(error) return alert('Não foi possível atualizar a conta: '+error.message);
-      usuarioAtual={...usuarioAtual,nome,email}; salvarSessao(usuarioAtual);
+      const authUpdates={};
+      if(email!==usuarioAtual.email) authUpdates.email=email;
+      if(senha) authUpdates.password=senha;
+      if(Object.keys(authUpdates).length){
+        const {error:authError}=await db.auth.updateUser(authUpdates);
+        if(authError) return alert('Não foi possível atualizar os dados de acesso: '+authError.message);
+      }
+      const {error}=await db.from('perfis_usuarios').update({nome,email}).eq('id',usuarioAtual.id);
+      if(error) return alert('O acesso foi atualizado, mas o perfil não pôde ser sincronizado: '+error.message);
+      usuarioAtual={...usuarioAtual,nome,email};
       ['current-user-name','user-name-side','welcome-name'].forEach(id=>{const el=getEl(id);if(el)el.textContent=nome;});
       fecharModais(); alert('Informações da conta atualizadas. Seu histórico foi mantido.');
     }
@@ -2114,6 +2116,19 @@
     });
 
   
+    async function hendUserAdminCall(payload) {
+      const {data,error}=await db.auth.getSession();
+      const token=data?.session?.access_token;
+      if(error||!token) throw new Error('Sua sessão expirou. Entre novamente.');
+      const response=await fetch(SUPABASE_URL+'/functions/v1/hend-user-admin',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+token},
+        body:JSON.stringify(payload)
+      });
+      const result=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+      if(!response.ok) throw new Error(result.error||'Falha ao processar a conta.');
+      return result;
+    }
     // --- CAMALEO: chat operacional ---
     let camaleoHistory = [];
     let camaleoPendingAction = null;
