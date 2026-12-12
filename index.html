@@ -119,17 +119,19 @@
   <div id="pdv-bar" class="pdv-footer" style="display:none"><div class="pdv-footer-left"><span class="cart-icon">▣</span><span><strong id="cart-count">0</strong> itens no pedido</span><small>Resumo do carrinho</small></div><div class="pdv-footer-total"><small>TOTAL DO PEDIDO</small><strong id="cart-total">R$ 0,00</strong></div><button class="btn btn-primary" onclick="verCarrinhoDetalhes()">Ver carrinho <span>↗</span></button></div>
   
 <div class="modal-overlay auth-overlay active" id="auth-modal">
-  <div class="auth-layout">
+  <div class="auth-layout auth-layout-premium">
     <section class="auth-story">
+      <div class="auth-scene-glow"></div>
+      <div class="auth-scene-shelf"></div>
+      <div class="auth-drink-art" aria-hidden="true"><span class="auth-can auth-can-one"></span><span class="auth-can auth-can-two"></span><span class="auth-bottle auth-bottle-one"></span><span class="auth-bottle auth-bottle-two"></span><span class="auth-ice"></span></div>
       <div class="auth-brand-line"><span class="auth-brand-mark">H</span><span>HEND <b>DRINKS</b></span></div>
       <div class="auth-story-copy"><span class="eyebrow"><i></i> GESTÃO INTELIGENTE</span><h1>Seu negócio.<br><em>No seu ritmo.</em></h1><p>Vendas, estoque e financeiro em uma experiência criada para o dia a dia da sua operação.</p></div>
       <div class="auth-story-foot"><span>CONTROLE EM TEMPO REAL</span><span>·</span><span>DESKTOP & MOBILE</span></div>
-      <div class="auth-orb auth-orb-one"></div><div class="auth-orb auth-orb-two"></div>
     </section>
-    <section class="auth-panel">
+    <section class="auth-panel auth-panel-premium">
+      <div class="auth-last-used-chip" id="auth-last-used-chip" hidden><span class="auth-last-dot"></span><span id="auth-last-used-chip-text">Último acesso: Google</span></div>
       <div class="auth-mobile-brand"><span class="auth-brand-mark">H</span><span>HEND DRINKS</span></div>
-      <div class="auth-heading"><span class="eyebrow">BEM-VINDO DE VOLTA</span><h2>Acesse sua conta</h2><p>Entre para acompanhar e operar sua loja.</p></div>
-            <div id="auth-logo-slot" class="auth-logo-slot"><span id="auth-default-icon" class="auth-brand-mark">H</span></div>
+      <div class="auth-heading"><span class="eyebrow">BEM-VINDO À HEND DRINKS</span><h2>Acesse sua conta</h2><p>Continue com sua conta preferida. Seu cadastro é criado automaticamente no primeiro acesso.</p></div>
       <div class="auth-social-choice">
         <button class="auth-social-btn auth-social-google" id="btn-login-google" type="button" onclick="processarLoginSocial('google')">
           <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.47 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.37 38.02 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.78 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.17 2.3-6.26 0-11.53-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
@@ -139,10 +141,18 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.29c.02 2.2 1.93 2.93 1.95 2.94-.02.05-.3 1.04-.99 2.06-.6.88-1.23 1.76-2.22 1.78-.97.02-1.28-.57-2.39-.57-1.1 0-1.45.55-2.37.59-.95.04-1.67-.95-2.28-1.82-1.24-1.8-2.18-5.08-.91-7.3.63-1.1 1.76-1.8 3.04-1.82.95-.02 1.85.64 2.43.64.58 0 1.67-.79 2.82-.67.48.02 1.83.2 2.7 1.5-.07.04-1.61.94-1.59 2.67ZM14.5 5.99c.5-.61.84-1.46.75-2.31-.72.03-1.58.48-2.1 1.09-.46.53-.87 1.4-.76 2.22.8.06 1.61-.41 2.11-1Z"/></svg>
           <span class="auth-social-label">Continuar com Apple</span><span class="auth-social-arrow">↗</span>
         </button>
-        <p id="auth-last-used" class="auth-last-used">Escolha como deseja entrar</p>
+        <div class="auth-divider"><span></span><small>ou</small><span></span></div>
+        <button class="auth-alternative-toggle" id="auth-email-toggle" type="button" onclick="alternarAcessoEmail()" aria-expanded="false">Outra forma de entrar <span id="auth-email-toggle-icon">＋</span></button>
+        <form class="auth-email-fallback" id="auth-email-fallback" onsubmit="enviarLinkAcessoEmail(event)" hidden>
+          <label for="auth-email-input">Acesso por e-mail</label>
+          <input id="auth-email-input" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+          <button type="submit" id="auth-email-submit">Enviar link seguro <span>↗</span></button>
+          <small>Enviaremos um link de acesso para seu e-mail. Não é necessário criar senha.</small>
+        </form>
+        <p id="auth-last-used" class="auth-last-used" aria-live="polite">Escolha como deseja entrar</p>
         <p id="auth-status-message" class="auth-status-message" role="status" aria-live="polite"></p>
       </div>
-<div class="auth-legal">Hend Drinks · Plataforma de gestão</div>
+      <div class="auth-legal">Hend Drinks · Plataforma de gestão</div>
     </section>
   </div>
 </div>
