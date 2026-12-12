@@ -12,7 +12,7 @@ Deno.serve(async(req:Request)=>{
     if(!url||!serviceKey||!anonKey) return reply(503,{error:"Serviço de contas não configurado."});
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     let actor:any=null;
-    if(action!=="register_request"){
+    if(action!==""){
       const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
       if(!token) return reply(401,{error:"Sessão necessária."});
       const authClient=createClient(url,anonKey,{global:{headers:{Authorization:`Bearer ${token}`},},auth:{persistSession:false,autoRefreshToken:false}});
@@ -23,47 +23,21 @@ Deno.serve(async(req:Request)=>{
       actor=profile;
     }
 
-    if(action==="register_request"){
-      const nome=String(body.nome||"").trim(),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
-      if(!nome||!email||password.length<8) return reply(400,{error:"Informe nome, e-mail e senha com pelo menos 8 caracteres."});
-      const {data:existing}=await admin.from("perfis_usuarios").select("id").ilike("email",email).maybeSingle();
-      if(existing) return reply(409,{error:"Este e-mail já possui cadastro."});
-      const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true});
-      if(createError||!created.user) return reply(400,{error:"Não foi possível criar a conta. Verifique o e-mail e tente novamente."});
-      const {error:insertError}=await admin.from("perfis_usuarios").insert([{nome,email,cargo:"Vendedor",status:"pendente",auth_user_id:created.user.id,senha:null}]);
-      if(insertError){await admin.auth.admin.deleteUser(created.user.id);return reply(500,{error:"Não foi possível registrar o perfil. Tente novamente."});}
-      return reply(200,{ok:true,message:"Solicitação enviada ao administrador."});
+    if(action==="register_request"||action==="reset_password"){
+      return reply(410,{error:"O acesso agora é feito exclusivamente por Google ou Apple. O administrador deve criar perfis sem senha."});
     }
 
     if(action==="create_user"){
-      const nome=String(body.nome||"").trim(),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),cargo=String(body.cargo||"Vendedor");
-      if(!nome||!email||password.length<8||!["ADM","Vendedor"].includes(cargo)) return reply(400,{error:"Confira nome, e-mail, senha e cargo."});
-      const {data:existing}=await admin.from("perfis_usuarios").select("id").ilike("email",email).maybeSingle();
-      if(existing) return reply(409,{error:"Este e-mail já possui cadastro."});
-      const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true});
-      if(createError||!created.user) return reply(400,{error:"Não foi possível criar a conta de acesso."});
-      const {error:insertError}=await admin.from("perfis_usuarios").insert([{nome,email,cargo,status:"ativo",auth_user_id:created.user.id,senha:null,is_owner:false}]);
-      if(insertError){await admin.auth.admin.deleteUser(created.user.id);return reply(500,{error:"Não foi possível criar o perfil."});}
-      return reply(200,{ok:true,message:"Conta criada com autenticação segura."});
-    }
-
-    if(action==="reset_password"){
-      const id=String(body.profile_id||""),password=String(body.password||"");
-      if(!id||password.length<8) return reply(400,{error:"Informe a nova senha com pelo menos 8 caracteres."});
-      const {data:profile,error}=await admin.from("perfis_usuarios").select("id,email,auth_user_id").eq("id",id).maybeSingle();
-      if(error||!profile) return reply(404,{error:"Perfil não encontrado."});
-      let authId=profile.auth_user_id;
-      if(!authId){
-        const {data:created,error:createError}=await admin.auth.admin.createUser({email:profile.email,password,email_confirm:true});
-        if(createError||!created.user) return reply(500,{error:"Não foi possível migrar a conta para Auth."});
-        authId=created.user.id;
-      }else{
-        const {error:updateError}=await admin.auth.admin.updateUserById(authId,{password});
-        if(updateError) return reply(500,{error:"Não foi possível atualizar a senha."});
-      }
-      const {error:linkError}=await admin.from("perfis_usuarios").update({auth_user_id:authId,senha:null}).eq("id",id);
-      if(linkError) return reply(500,{error:"A senha foi atualizada, mas o vínculo do perfil precisa ser revisado."});
-      return reply(200,{ok:true,message:"Senha atualizada no Supabase Auth."});
+      const nome=String(body.nome||"").trim(),email=String(body.email||"").trim().toLowerCase(),cargo=String(body.cargo||"Vendedor");
+      if(!nome||!email||!email.includes("@")||!["ADM","Vendedor"].includes(cargo)) return reply(400,{error:"Confira nome, e-mail e cargo."});
+      const {data:existing,error:lookupError}=await admin.from("perfis_usuarios").select("id").ilike("email",email).maybeSingle();
+      if(lookupError) return reply(500,{error:"Não foi possível verificar se o e-mail já está cadastrado."});
+      if(existing) return reply(409,{error:"Este e-mail já possui um perfil. Edite o cadastro existente em vez de criar outro."});
+      const {data:created,error:insertError}=await admin.from("perfis_usuarios").insert([{
+        nome,email,cargo,status:"ativo",auth_user_id:null,senha:null,is_owner:false
+      }]).select("id,nome,email,cargo,status").single();
+      if(insertError||!created) return reply(500,{error:"Não foi possível criar o perfil da equipe."});
+      return reply(200,{ok:true,message:"Perfil criado. A pessoa poderá entrar com Google ou Apple usando exatamente este e-mail."});
     }
 
     if(action==="delete_profile"){
