@@ -86,7 +86,7 @@ function summary(products: any[], sales: any[], expenses: any[]) {
 }
 function cleanAction(action: any) {
   if (!action || typeof action !== "object") return null;
-  const allowed = ["create_product","update_product","create_sale"];
+  const allowed = ["create_product","update_product","adjust_stock","create_sale"];
   if (!allowed.includes(action.type)) return null;
   return action;
 }
@@ -124,6 +124,20 @@ Deno.serve(async (req: Request) => {
       const action = cleanAction(body.action);
       if (!action) return reply(400, { error: "Ação não reconhecida." });
 
+      if (action.type === "adjust_stock") {
+        if (!isAdmin) return reply(403,{error:"Somente administradores podem ajustar o estoque."});
+        const productId = String(action.produto_id || "");
+        const delta = Number(action.quantidade);
+        if (!productId || !Number.isInteger(delta) || delta === 0) return reply(400,{error:"Informe o produto e uma quantidade válida para movimentar."});
+        const {data:product,error:readError}=await admin.from("produtos").select("id,nome,estoque").eq("id",productId).maybeSingle();
+        if(readError || !product) return reply(404,{error:"Produto não encontrado."});
+        const nextStock=money(product.estoque)+delta;
+        if(nextStock<0) return reply(409,{error:"A quantidade solicitada é maior que o estoque disponível."});
+        const {error:updateError}=await admin.from("produtos").update({estoque:nextStock}).eq("id",productId);
+        if(updateError) return reply(500,{error:"Não foi possível ajustar o estoque."});
+        return reply(200,{ok:true,message:`Estoque de ${product.nome} atualizado: ${nextStock} unidade(s).`,product:{id:product.id,nome:product.nome,estoque:nextStock}});
+      }
+
       if (action.type === "create_product" || action.type === "update_product") {
         if (!isAdmin) return reply(403, { error: "Somente administradores podem cadastrar ou editar produtos." });
         const nome = String(action.nome || "").trim().slice(0,120);
@@ -137,6 +151,8 @@ Deno.serve(async (req: Request) => {
         else if (typeof action.imagem_url === "string" && action.imagem_url.startsWith("https://")) imageUrl = action.imagem_url;
 
         if (action.type === "create_product") {
+          const {data:duplicate}=await admin.from("produtos").select("id,nome").ilike("nome",nome).limit(1).maybeSingle();
+          if(duplicate) return reply(409,{error:`Já existe um produto chamado ${duplicate.nome}. Peça para editar ou ajustar o estoque desse cadastro.`});
           const { data, error } = await admin.from("produtos").insert([{ nome,categoria,custo,preco,comissao,estoque,imagem_url:imageUrl }]).select("id,nome,categoria,custo,preco,comissao,estoque,imagem_url").single();
           if (error) return reply(500, { error: "Não foi possível cadastrar o produto." });
           return reply(200, { ok:true, message:`${nome} cadastrado no estoque.`, product:data });
@@ -243,7 +259,12 @@ Contexto atual do sistema: ${JSON.stringify(context)}`;
     }
     if (action?.type === "update_product") {
       const found = products.some((p:any) => String(p.id) === String(action.produto_id));
-      if (!found) { action = null; parsed.reply = "Não consegui identificar com segurança qual produto deve ser editado. Diga o nome exato."; }
+      const complete = String(action.nome || "").trim() && money(action.custo) >= 0 && money(action.preco) > 0 && Number.isFinite(Number(action.estoque)) && money(action.estoque) >= 0;
+      if (!found || !complete) { action = null; parsed.reply = "Não consegui confirmar todos os dados do produto que será alterado. Diga o nome e os novos valores, incluindo a quantidade em estoque."; }
+    }
+    if (action?.type === "adjust_stock") {
+      const found = products.some((p:any) => String(p.id) === String(action.produto_id));
+      if (!isAdmin || !found || !Number.isInteger(Number(action.quantidade)) || Number(action.quantidade) === 0) { action = null; parsed.reply = "Para ajustar o estoque, preciso identificar o produto e a quantidade que será adicionada ou retirada."; }
     }
     if (action?.type === "create_sale") {
       const items = Array.isArray(action.itens) ? action.itens : [];
