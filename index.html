@@ -129,30 +129,20 @@
     <section class="auth-panel">
       <div class="auth-mobile-brand"><span class="auth-brand-mark">H</span><span>HEND DRINKS</span></div>
       <div class="auth-heading"><span class="eyebrow">BEM-VINDO DE VOLTA</span><h2>Acesse sua conta</h2><p>Entre para acompanhar e operar sua loja.</p></div>
-      <div id="auth-logo-slot" class="auth-logo-slot"><span id="auth-default-icon" class="auth-brand-mark">H</span></div>
-      <div class="auth-tab-switch"><button class="auth-tab-btn active" id="btn-auth-login" onclick="mudarAuthTab('login')">Entrar</button><button class="auth-tab-btn" id="btn-auth-signup" onclick="mudarAuthTab('signup')">Solicitar acesso</button><button class="auth-tab-btn" id="btn-auth-reset" onclick="mudarAuthTab('reset')">Recuperar</button></div>
-      <form id="form-login" onsubmit="event.preventDefault(); processarLogin();">
-        <div class="form-group"><label for="login-email">E-mail</label><input class="form-control" id="login-email" placeholder="voce@henddrinks.com" required type="email" autocomplete="username"></div>
-        <div class="form-group"><label for="login-senha">Senha</label><input class="form-control" id="login-senha" placeholder="Sua senha" required type="password" autocomplete="current-password"></div>
-        <button class="btn auth-submit" type="submit">Entrar no sistema <span>↗</span></button>
-        <div class="auth-hint">Acesso protegido para sua equipe.</div>
-      </form>
-      <form id="form-signup" onsubmit="event.preventDefault(); processarSolicitacaoCadastro();" style="display:none">
-        <div class="form-group"><label for="signup-nome">Nome completo</label><input class="form-control" id="signup-nome" placeholder="Seu nome" required type="text" autocomplete="name"></div>
-        <div class="form-group"><label for="signup-email">E-mail</label><input class="form-control" id="signup-email" placeholder="voce@henddrinks.com" required type="email" autocomplete="email"></div>
-        <div class="form-group"><label for="signup-senha">Senha</label><input class="form-control" id="signup-senha" oninput="avaliarSenha(this.value, 'pwd-bar-signup', 'pwd-hint-signup')" placeholder="Crie uma senha" required type="password"><div class="pwd-meter"><div class="pwd-meter-bar" id="pwd-bar-signup"></div></div><div class="pwd-hint" id="pwd-hint-signup">Use 8+ caracteres com letras e números.</div></div>
-        <div class="form-group"><label for="signup-senha-confirm">Confirmar senha</label><input class="form-control" id="signup-senha-confirm" placeholder="Repita sua senha" required type="password"></div>
-        <button class="btn auth-submit" type="submit">Enviar solicitação <span>↗</span></button><div class="auth-hint">Seu cadastro será enviado para aprovação do administrador.</div>
-      </form>
-      <form id="form-reset" onsubmit="event.preventDefault(); processarRecuperacaoSenha();" style="display:none">
-        <p class="auth-form-note">Informe seu e-mail, nome completo cadastrado e uma nova senha para validar sua identidade.</p>
-        <div class="form-group"><label for="reset-email">E-mail cadastrado</label><input class="form-control" id="reset-email" required type="email"></div>
-        <div class="form-group"><label for="reset-nome-verificacao">Nome completo</label><input class="form-control" id="reset-nome-verificacao" required type="text"></div>
-        <div class="form-group"><label for="reset-senha">Nova senha</label><input class="form-control" id="reset-senha" oninput="avaliarSenha(this.value, 'pwd-bar-reset', 'pwd-hint-reset')" required type="password"><div class="pwd-meter"><div class="pwd-meter-bar" id="pwd-bar-reset"></div></div><div class="pwd-hint" id="pwd-hint-reset">Crie uma nova senha.</div></div>
-        <div class="form-group"><label for="reset-senha-confirm">Confirmar nova senha</label><input class="form-control" id="reset-senha-confirm" required type="password"></div>
-        <button class="btn auth-submit" type="submit">Validar e alterar senha <span>↗</span></button>
-      </form>
-      <div class="auth-legal">Hend Drinks · Plataforma de gestão</div>
+            <div id="auth-logo-slot" class="auth-logo-slot"><span id="auth-default-icon" class="auth-brand-mark">H</span></div>
+      <div class="auth-social-choice">
+        <button class="auth-social-btn auth-social-google" id="btn-login-google" type="button" onclick="processarLoginSocial('google')">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.47 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.37 38.02 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.78 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.17 2.3-6.26 0-11.53-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
+          <span class="auth-social-label">Continuar com Google</span><span class="auth-social-arrow">↗</span>
+        </button>
+        <button class="auth-social-btn auth-social-apple" id="btn-login-apple" type="button" onclick="processarLoginSocial('apple')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.29c.02 2.2 1.93 2.93 1.95 2.94-.02.05-.3 1.04-.99 2.06-.6.88-1.23 1.76-2.22 1.78-.97.02-1.28-.57-2.39-.57-1.1 0-1.45.55-2.37.59-.95.04-1.67-.95-2.28-1.82-1.24-1.8-2.18-5.08-.91-7.3.63-1.1 1.76-1.8 3.04-1.82.95-.02 1.85.64 2.43.64.58 0 1.67-.79 2.82-.67.48.02 1.83.2 2.7 1.5-.07.04-1.61.94-1.59 2.67ZM14.5 5.99c.5-.61.84-1.46.75-2.31-.72.03-1.58.48-2.1 1.09-.46.53-.87 1.4-.76 2.22.8.06 1.61-.41 2.11-1Z"/></svg>
+          <span class="auth-social-label">Continuar com Apple</span><span class="auth-social-arrow">↗</span>
+        </button>
+        <p id="auth-last-used" class="auth-last-used">Escolha como deseja entrar</p>
+        <p id="auth-status-message" class="auth-status-message" role="status" aria-live="polite"></p>
+      </div>
+<div class="auth-legal">Hend Drinks · Plataforma de gestão</div>
     </section>
   </div>
 </div>
