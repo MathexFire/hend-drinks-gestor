@@ -1191,7 +1191,7 @@
             <span class="user-email-sub">${escapeHtml(u.email)} • <strong>${u.cargo}</strong></span>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button class="btn btn-secondary btn-sm" onclick="abrirModalRedefinirSenhaUsuario('${u.id}')" title="Redefinir Senha">🔑 Senha</button>
+            <span class="badge-role" title="Acesso por provedor social">Google / Apple</span>
             <span class="badge-role" style="${u.status === 'bloqueado' ? 'background:rgba(229,57,53,0.2); color:#E53935;' : ''}">
               ${u.status === 'ativo' ? 'Ativo' : 'Bloqueado'}
             </span>
@@ -1237,41 +1237,17 @@
       renderizarEquipe();
     }
 
-    function abrirModalRedefinirSenhaUsuario(id) {
-      if (!exigirAdmin()) return;
-      const usuario = usuariosList.find(u => u.id === id);
-      document.getElementById('reset-user-id').value = id;
-      document.getElementById('reset-user-nome').value = usuario?.nome || 'Colaborador';
-      document.getElementById('reset-nova-senha-adm').value = '';
-      document.getElementById('modal-alterar-senha-adm').classList.add('active');
-    }
-
-    async function salvarNovaSenhaUsuarioAdm() {
-      if (!exigirAdmin()) return;
-      const id = document.getElementById('reset-user-id').value;
-      const novaSenha = document.getElementById('reset-nova-senha-adm').value;
-      if (!novaSenha || novaSenha.length < 8) return alert('Digite uma nova senha com pelo menos 8 caracteres.');
-      try {
-        const result = await hendUserAdminCall({action:'reset_password',profile_id:id,password:novaSenha});
-        if (!result.ok) return alert(result.error || 'Não foi possível redefinir a senha.');
-        alert(result.message || 'Senha atualizada.');
-        fecharModais(); await carregarUsuarios(); renderizarEquipe();
-      } catch(e) { alert(e.message); }
-    }
-
     async function salvarNovoUsuario() {
       if (!exigirAdmin()) return;
       const nome = document.getElementById('usr-nome').value.trim();
       const email = document.getElementById('usr-email').value.trim().toLowerCase();
-      const senha = document.getElementById('usr-senha').value;
       const cargo = document.getElementById('usr-cargo').value;
       if (!nome || !email) return alert('Preencha o nome e o e-mail do colaborador.');
-      if (senha.length < 8) return alert('A senha inicial deve ter pelo menos 8 caracteres.');
       try {
-        const result = await hendUserAdminCall({action:'create_user',nome,email,password:senha,cargo});
+        const result = await hendUserAdminCall({action:'create_user',nome,email,cargo});
         if (!result.ok) return alert(result.error || 'Não foi possível criar a conta.');
-        fecharModais(); document.getElementById('usr-nome').value=''; document.getElementById('usr-email').value=''; document.getElementById('usr-senha').value='';
-        await carregarUsuarios(); renderizarEquipe(); alert(result.message || 'Usuário criado com sucesso.');
+        fecharModais(); document.getElementById('usr-nome').value=''; document.getElementById('usr-email').value='';
+        await carregarUsuarios(); renderizarEquipe(); alert(result.message || 'Perfil criado. A pessoa poderá entrar com Google ou Apple usando este e-mail.');
       } catch(e) { alert(e.message); }
     }
 
@@ -1319,32 +1295,17 @@
       if(!usuarioAtual) return;
       fecharModais();
       document.getElementById('conta-nome').value=usuarioAtual.nome||'';
-      document.getElementById('conta-email').value=usuarioAtual.email||'';
-      document.getElementById('conta-senha').value='';
-      document.getElementById('conta-senha-confirm').value='';
       document.getElementById('modal-conta').classList.add('active');
     }
     async function salvarInformacoesConta() {
       if(!usuarioAtual) return;
       const nome=document.getElementById('conta-nome').value.trim();
-      const email=document.getElementById('conta-email').value.trim().toLowerCase();
-      const senha=document.getElementById('conta-senha').value;
-      const confirmacao=document.getElementById('conta-senha-confirm').value;
-      if(!nome||!email) return alert('Informe seu nome e e-mail.');
-      if(senha && senha.length<8) return alert('A nova senha deve ter pelo menos 8 caracteres.');
-      if(senha!==confirmacao) return alert('A confirmação da senha não corresponde.');
-      const authUpdates={};
-      if(email!==usuarioAtual.email) authUpdates.email=email;
-      if(senha) authUpdates.password=senha;
-      if(Object.keys(authUpdates).length){
-        const {error:authError}=await db.auth.updateUser(authUpdates);
-        if(authError) return alert('Não foi possível atualizar os dados de acesso: '+authError.message);
-      }
-      const {error}=await db.from('perfis_usuarios').update({nome,email}).eq('id',usuarioAtual.id);
-      if(error) return alert('O acesso foi atualizado, mas o perfil não pôde ser sincronizado: '+error.message);
-      usuarioAtual={...usuarioAtual,nome,email};
+      if(!nome) return alert('Informe seu nome.');
+      const {error}=await db.from('perfis_usuarios').update({nome}).eq('id',usuarioAtual.id);
+      if(error) return alert('Não foi possível atualizar seu nome: '+error.message);
+      usuarioAtual={...usuarioAtual,nome};
       ['current-user-name','user-name-side','welcome-name'].forEach(id=>{const el=getEl(id);if(el)el.textContent=nome;});
-      fecharModais(); alert('Informações da conta atualizadas. Seu histórico foi mantido.');
+      fecharModais(); alert('Nome atualizado. Seu e-mail e método de acesso continuam vinculados à conta social.');
     }
     async function solicitarExclusaoConta() {
       if(!usuarioAtual) return;
