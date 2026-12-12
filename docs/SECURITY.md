@@ -17,7 +17,7 @@
 | despesas_extras | ADM | ADM |
 | solicitacoes_exclusao | solicitante e ADM | solicitante cria pedido pendente; ADM revisa |
 
-A coluna `senha` do perfil legado não tem SELECT concedido a `authenticated`. O frontend deve usar uma lista explícita de colunas.
+A coluna `senha` do perfil legado não tem SELECT nem UPDATE concedidos a `authenticated`. O vínculo `auth_user_id` também não pode ser alterado pelo cliente. O frontend deve usar uma lista explícita de colunas. A migration `20261212171952_grant_safe_profile_updates.sql` libera UPDATE somente em `nome`, `email`, `cargo`, `status` e `is_owner`; a RLS e o trigger restringem os campos por perfil.
 
 ## Funções internas
 - `private.current_active_profile_id()`: retorna o ID do perfil ativo ligado ao JWT.
@@ -28,6 +28,9 @@ As funções auxiliares ficam no schema não exposto `private`. Não mover para 
 
 ## Venda atômica
 `public.hend_register_sale(uuid,numeric,text,jsonb)` usa SECURITY DEFINER para garantir operação transacional e atualizar estoque sem expor privilégios gerais. O search_path da função foi fixado como vazio; tabelas e auth.uid() são qualificados por schema. A ACL concede EXECUTE somente a authenticated e service_role (além do owner), nunca a anon/PUBLIC. A função valida `auth.uid()`, perfil ativo e produtos/estoque; EXECUTE deve permanecer revogado de `PUBLIC` e `anon`, concedido apenas a `authenticated` (e role operacional do servidor, quando necessário). Não remover as validações nem trocar por insert/update separados.
+
+## Estorno de venda
+`public.hend_delete_sale(uuid)` é a única rota de exclusão individual de venda. Ela exige ADM ativo, bloqueia a linha da venda, valida cada item do snapshot, repõe o estoque e exclui o registro na mesma transação. Se faltar snapshot ou produto, toda a operação é revertida. EXECUTE é permitido a `authenticated` e `service_role`, nunca a `anon`/`PUBLIC`. Não conceder DELETE direto na tabela `vendas` nem voltar ao DELETE pelo frontend.
 
 O advisor do Supabase pode sinalizar funções SECURITY DEFINER expostas a authenticated. Esse alerta deve ser tratado como revisão obrigatória, não como motivo para liberar execução anônima nem retirar a RPC sem substituir o fluxo atômico.
 
