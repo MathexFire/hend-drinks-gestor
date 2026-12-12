@@ -2229,10 +2229,12 @@
         camaleoHistory=camaleoHistory.slice(-12);
         if(result.action) camaleoShowProposal(result.action);
         if(result.image_description) camaleoAddMessage('assistant','Identificação visual: '+result.image_description);
-        camaleoImageData=null;
-        document.getElementById('camaleo-image').value='';
-        document.getElementById('camaleo-image-name').textContent='Fotos de produtos';
-        document.getElementById('camaleo-attachment').style.display='none';
+        if (result.action) {
+          camaleoImageData=null;
+          document.getElementById('camaleo-image').value='';
+          document.getElementById('camaleo-image-name').textContent='Fotos de produtos';
+          document.getElementById('camaleo-attachment').style.display='none';
+        }
       } catch(e) {
         loading.remove();
         camaleoAddMessage('assistant',e.message,true);
