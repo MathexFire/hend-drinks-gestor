@@ -345,35 +345,6 @@
     }
 
     // CORREÇÃO CRÍTICA DO BLOQUEIO: Consulta o Banco de Dados em tempo real
-    async function verificarSessaoUsuario() {
-      camaleoUpdateVisibility();
-      try {
-        const { data: sessionData, error: sessionError } = await db.auth.getSession();
-        const session = sessionData?.session;
-        if (sessionError || !session) {
-          usuarioAtual = null;
-          document.getElementById('auth-modal').classList.add('active');
-          return;
-        }
-        const { data: perfil, error } = await db.from('perfis_usuarios')
-          .select('id,nome,email,cargo,status,is_owner,auth_user_id')
-          .eq('auth_user_id', session.user.id).maybeSingle();
-        if (error || !perfil || perfil.status !== 'ativo') {
-          await db.auth.signOut();
-          usuarioAtual = null;
-          document.getElementById('auth-modal').classList.add('active');
-          return;
-        }
-        usuarioAtual = perfil;
-        document.getElementById('auth-modal').classList.remove('active');
-        await inicializarAppComUsuario();
-      } catch (e) {
-        console.error('Falha ao validar sessão Auth:', e);
-        await db.auth.signOut();
-        document.getElementById('auth-modal').classList.add('active');
-      }
-    }
-
     async function inicializarAppComUsuario() {
       camaleoUpdateVisibility();
       document.getElementById('current-user-name').innerText = usuarioAtual.nome;
@@ -415,98 +386,109 @@
       gerarDiagnosticoFinanceiroIA();
     }
 
-    // --- AUTH FLOW ---
+    // --- AUTH SOCIAL FLOW: GOOGLE + APPLE ---
+    const AUTH_LAST_PROVIDER_KEY = 'hend_last_auth_provider';
 
-    function mudarAuthTab(tab) {
-      document.getElementById('btn-auth-login').classList.toggle('active', tab === 'login');
-      document.getElementById('btn-auth-signup').classList.toggle('active', tab === 'signup');
-      document.getElementById('btn-auth-reset').classList.toggle('active', tab === 'reset');
-      
-      document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
-      document.getElementById('form-signup').style.display = tab === 'signup' ? 'block' : 'none';
-      document.getElementById('form-reset').style.display = tab === 'reset' ? 'block' : 'none';
+    function renderizarBotoesLoginSocial() {
+      const last = localStorage.getItem(AUTH_LAST_PROVIDER_KEY);
+      const google = getEl('btn-login-google');
+      const apple = getEl('btn-login-apple');
+      const label = getEl('auth-last-used');
+      if (google) google.style.order = last === 'google' ? '-1' : '0';
+      if (apple) apple.style.order = last === 'apple' ? '-1' : '0';
+      if (label) label.textContent = last === 'google' ? 'Último usado: Google' : last === 'apple' ? 'Último usado: Apple' : 'Escolha como deseja entrar';
     }
 
+    async function processarLoginSocial(provider) {
+      if (!['google', 'apple'].includes(provider)) return;
+      const button = getEl(provider === 'google' ? 'btn-login-google' : 'btn-login-apple');
+      const original = button?.innerHTML;
+      if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+      try {
+        localStorage.setItem(AUTH_LAST_PROVIDER_KEY, provider);
+        renderizarBotoesLoginSocial();
+        const options = {
+          redirectTo: window.location.origin + window.location.pathname,
+          scopes: provider === 'apple' ? 'name email' : 'openid email profile',
+          ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {})
+        };
+        const { error } = await db.auth.signInWithOAuth({ provider, options });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Falha no login social:', error);
+        const message = String(error?.message || '');
+        alert(message.includes('provider is not enabled') || message.includes('Unsupported provider')
+          ? 'Este método ainda não foi ativado no Supabase. A configuração do provedor precisa ser concluída.'
+          : 'Não foi possível iniciar o acesso. Tente novamente em instantes.');
+        if (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML = original; }
+      }
+    }
+
+    async function verificarSessaoUsuario() {
+      camaleoUpdateVisibility();
+      renderizarBotoesLoginSocial();
+      try {
+        const { data: sessionData, error: sessionError } = await db.auth.getSession();
+        const session = sessionData?.session;
+        if (sessionError || !session) {
+          usuarioAtual = null;
+          getEl('auth-modal')?.classList.add('active');
+          return;
+        }
+
+        const { data: validation, error: validationError } = await db.functions.invoke('hend-social-auth', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          body: {}
+        });
+
+        if (validationError) {
+          console.error('Validação social:', validationError);
+          await db.auth.signOut();
+          usuarioAtual = null;
+          getEl('auth-modal')?.classList.add('active');
+          const status = getEl('auth-status-message');
+          if (status) status.textContent = 'Não foi possível validar sua conta. Tente entrar novamente.';
+          return;
+        }
+
+        if (validation?.status !== 'ativo' || !validation?.profile) {
+          await db.auth.signOut();
+          usuarioAtual = null;
+          getEl('auth-modal')?.classList.add('active');
+          const status = getEl('auth-status-message');
+          if (status) status.textContent = validation?.message || (validation?.status === 'bloqueado'
+            ? 'Esta conta está bloqueada. Fale com o administrador.'
+            : 'Seu cadastro está aguardando aprovação do administrador.');
+          return;
+        }
+
+        usuarioAtual = validation.profile;
+        getEl('auth-status-message')?.replaceChildren();
+        getEl('auth-modal')?.classList.remove('active');
+        await inicializarAppComUsuario();
+      } catch (e) {
+        console.error('Falha ao validar sessão Auth:', e);
+        await db.auth.signOut();
+        usuarioAtual = null;
+        getEl('auth-modal')?.classList.add('active');
+        const status = getEl('auth-status-message');
+        if (status) status.textContent = 'Falha ao validar o acesso. Tente novamente.';
+      }
+    }
+
+    // Mantido para os formulários administrativos que ainda avaliam força de senha.
     function avaliarSenha(senha, barId, hintId) {
-      const bar = document.getElementById(barId);
-      const hint = document.getElementById(hintId);
+      const bar = getEl(barId);
+      const hint = getEl(hintId);
+      if (!bar || !hint) return;
       let score = 0;
       if (senha.length >= 8) score++;
       if (/[A-Z]/.test(senha)) score++;
       if (/[a-z]/.test(senha)) score++;
       if (/[0-9]/.test(senha) || /[^A-Za-z0-9]/.test(senha)) score++;
-
-      if (score <= 1) {
-        bar.style.width = '25%'; bar.style.backgroundColor = '#E53935';
-        hint.innerText = 'Senha Fraca.';
-      } else if (score <= 3) {
-        bar.style.width = '60%'; bar.style.backgroundColor = '#FF9800';
-        hint.innerText = 'Senha Média.';
-      } else {
-        bar.style.width = '100%'; bar.style.backgroundColor = '#32D704';
-        hint.innerText = 'Senha Forte e Segura!';
-      }
-    }
-
-    async function processarLogin() {
-      const email = document.getElementById('login-email').value.trim();
-      const senha = document.getElementById('login-senha').value;
-      const btn = document.querySelector('#form-login button[type="submit"]');
-      if (btn) { btn.disabled = true; btn.textContent = 'Conectando...'; }
-      try {
-        const bridge = await fetch(`${SUPABASE_URL}/functions/v1/hend-auth-bridge`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
-          body: JSON.stringify({ email, password: senha })
-        });
-        const migrated = await bridge.json();
-        if (!bridge.ok) return alert(migrated.error || 'Não foi possível validar sua conta.');
-        const { data: auth, error: authError } = await db.auth.signInWithPassword({ email, password: senha });
-        if (authError || !auth.user) return alert('Não foi possível entrar. Confira sua senha ou use a recuperação de acesso.');
-        const { data: perfil, error } = await db.from('perfis_usuarios')
-          .select('id,nome,email,cargo,status,is_owner,auth_user_id')
-          .eq('auth_user_id', auth.user.id).maybeSingle();
-        if (error || !perfil || perfil.status !== 'ativo') {
-          await db.auth.signOut();
-          return alert(perfil?.status === 'bloqueado' ? 'Acesso bloqueado pelo administrador.' : 'Seu cadastro não está ativo. Fale com um administrador.');
-        }
-        usuarioAtual = perfil;
-        document.getElementById('auth-modal').classList.remove('active');
-        await inicializarAppComUsuario();
-      } catch (e) {
-        console.error('Falha no login:', e);
-        alert('Não foi possível conectar ao serviço de autenticação. Tente novamente.');
-      } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = 'Entrar no sistema <span>↗</span>'; }
-      }
-    }
-
-    async function processarSolicitacaoCadastro() {
-      const nome = document.getElementById('signup-nome').value.trim();
-      const email = document.getElementById('signup-email').value.trim().toLowerCase();
-      const senha = document.getElementById('signup-senha').value;
-      const confirm = document.getElementById('signup-senha-confirm').value;
-      if (senha !== confirm) return alert('As senhas digitadas não coincidem.');
-      if (senha.length < 8) return alert('Crie uma senha com pelo menos 8 caracteres.');
-      try {
-        const response = await fetch(SUPABASE_URL + '/functions/v1/hend-user-admin', {
-          method:'POST', headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},
-          body:JSON.stringify({action:'register_request',nome,email,password:senha})
-        });
-        const result = await response.json();
-        if (!response.ok) return alert(result.error || 'Não foi possível enviar seu cadastro.');
-        alert(result.message || 'Solicitação enviada ao administrador.');
-        mudarAuthTab('login');
-        document.getElementById('login-email').value = email;
-      } catch(e) { alert('Falha ao conectar ao serviço de cadastro. Tente novamente.'); }
-    }
-
-    async function processarRecuperacaoSenha() {
-      const email = document.getElementById('reset-email').value.trim();
-      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-      if (error) return alert('Não foi possível enviar a recuperação: ' + error.message);
-      alert('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
-      mudarAuthTab('login');
+      bar.style.width = score <= 1 ? '25%' : score <= 3 ? '60%' : '100%';
+      bar.style.backgroundColor = score <= 1 ? '#E53935' : score <= 3 ? '#FF9800' : '#32D704';
+      hint.innerText = score <= 1 ? 'Senha fraca.' : score <= 3 ? 'Senha média.' : 'Senha forte e segura!';
     }
 
     function salvarSessao(usr) {
