@@ -3946,3 +3946,19 @@ select.form-control {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Safe-area spacing for the floating assistant on edge-to-edge phones */
+@media(max-width:560px){
+  #camaleo-launcher{
+    right:calc(15px + env(safe-area-inset-right, 0px));
+    bottom:calc(15px + env(safe-area-inset-bottom, 0px));
+  }
+  #camaleo-panel{
+    right:calc(8px + env(safe-area-inset-right, 0px));
+    bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.camaleo-mic:focus-visible{
+  outline:3px solid rgba(185,243,108,.45);
+  outline-offset:3px;
+}
