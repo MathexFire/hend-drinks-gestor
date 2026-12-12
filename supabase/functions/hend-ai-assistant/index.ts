@@ -157,7 +157,7 @@ Deno.serve(async (req: Request) => {
           normalized.push({ produto_id:product.id, quantidade:qty, preco:money(item.preco)>0?money(item.preco):money(product.preco) });
         }
         const total = money(action.total) > 0 ? money(action.total) : normalized.reduce((s,i)=>s+i.preco*i.quantidade,0);
-        const { data: saleId, error } = await admin.rpc("hend_register_sale", {
+        const { data: saleId, error } = await userClient.rpc("hend_register_sale", {
           p_profile_id: profile.id, p_total: total, p_payment: String(action.forma_pagamento || "Pix"), p_items: normalized,
         });
         if (error) {
