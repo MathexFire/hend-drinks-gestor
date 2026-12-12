@@ -1,3 +1,9 @@
+/* HEND DRINKS — FRONTEND ENTRYPOINT
+ * Loaded after Supabase JS, Chart.js and JSZip in index.html.
+ * Global classic-script functions are retained for legacy inline handlers.
+ * Major sections: state/helpers, auth, navigation, data, reports,
+ * sales/POS, inventory, finance, team, modals, Camaleo and voice.
+ */
 
     // CREDENCIAIS SUPABASE
     const SUPABASE_URL = 'https://agqemurpwgmdvqciuifm.supabase.co';
