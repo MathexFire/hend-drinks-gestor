@@ -62,7 +62,7 @@ async function runDb(){
   ['Produtos (leitura)',()=>db.from('produtos').select('id').limit(1)],
   ['Vendas (leitura)',()=>db.from('vendas').select('id').limit(1)],
   ['Despesas (leitura)',()=>db.from('despesas_extras').select('id').limit(1)],
-  ['Solicitações (leitura ADM)',()=>db.from('solicitacoes_exclusao').select('*').limit(1)]
+  ['Solicitações (leitura ADM)',()=>db.from('solicitacoes_exclusao').select('id').limit(1)]
  ];
  for(const [name,fn] of checks){const card=document.createElement('div');card.className='check';card.innerHTML='<strong></strong><span class="status">Executando</span><div class="result"></div>';card.querySelector('strong').textContent=name;box.appendChild(card);try{const {error}=await fn();card.querySelector('.status').textContent=error?'Falhou':'OK';card.querySelector('.status').className='status '+(error?'bad':'ok');card.querySelector('.result').textContent=error?error.message:'Consulta concluída (no máximo 1 linha).';}catch(e){card.querySelector('.status').textContent='Falhou';card.querySelector('.status').className='status bad';card.querySelector('.result').textContent=e.message}}
 }
