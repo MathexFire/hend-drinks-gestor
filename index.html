@@ -930,50 +930,28 @@
       const email = document.getElementById('signup-email').value.trim();
       const senha = document.getElementById('signup-senha').value;
       const confirm = document.getElementById('signup-senha-confirm').value;
-
       if (senha !== confirm) return alert('As senhas digitadas não coincidem.');
-      if (senha.length < 6) return alert('Crie uma senha com pelo menos 6 caracteres.');
-
-      const cargo = (email === EMAIL_ADMIN_ME) ? 'ADM' : 'Vendedor';
-      const status = (email === EMAIL_ADMIN_ME) ? 'ativo' : 'pendente';
-
-      const { data, error } = await db.from('perfis_usuarios').insert([{
-        nome, email, senha, cargo, status
+      if (senha.length < 8) return alert('Crie uma senha com pelo menos 8 caracteres.');
+      const { data, error } = await db.auth.signUp({ email, password: senha });
+      if (error || !data?.user) return alert('Não foi possível enviar seu cadastro: ' + (error?.message || 'Tente novamente.'));
+      const { error: profileError } = await db.from('perfis_usuarios').insert([{
+        nome, email, cargo: 'Vendedor', status: 'pendente', auth_user_id: data.user.id, senha: null
       }]);
-
-      if (error) {
-        return alert('Erro ao solicitar cadastro. Este e-mail já pode estar em uso.');
+      if (profileError) {
+        alert('A conta de autenticação foi criada, mas não foi possível criar o perfil. Peça ao administrador para concluir o vínculo.');
+        return;
       }
-
-      alert(status === 'ativo' ? 'Cadastro ativado! Faça seu login.' : 'Solicitação enviada ao Administrador com sucesso!');
+      alert('Solicitação enviada! Confirme seu e-mail, se solicitado, e aguarde a aprovação do administrador.');
       mudarAuthTab('login');
       document.getElementById('login-email').value = email;
     }
 
     async function processarRecuperacaoSenha() {
       const email = document.getElementById('reset-email').value.trim();
-      const nomeVerificacao = document.getElementById('reset-nome-verificacao').value.trim().toLowerCase();
-      const senha = document.getElementById('reset-senha').value;
-      const confirm = document.getElementById('reset-senha-confirm').value;
-
-      if (senha !== confirm) return alert('As senhas não coincidem.');
-      if (senha.length < 6) return alert('A senha deve ter no mínimo 6 caracteres.');
-
-      const { data: users, error } = await db.from('perfis_usuarios').select('*').eq('email', email);
-
-      if (error || !users || users.length === 0) {
-        return alert('E-mail não encontrado no sistema.');
-      }
-
-      const usr = users[0];
-      if (usr.nome.trim().toLowerCase() !== nomeVerificacao) {
-        return alert('Validação de Identidade Falhou! O nome digitado não corresponde ao cadastro deste e-mail.');
-      }
-
-      await db.from('perfis_usuarios').update({ senha }).eq('email', email);
-      alert('Identidade Confirmada! Sua senha foi alterada com sucesso. Faça seu login.');
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      if (error) return alert('Não foi possível enviar a recuperação: ' + error.message);
+      alert('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
       mudarAuthTab('login');
-      document.getElementById('login-email').value = email;
     }
 
     function salvarSessao(usr) {
