@@ -77,7 +77,7 @@ A coluna legada `perfis_usuarios.senha` não deve ser lida pelo frontend. Novos 
 Nunca colocar service-role, NVIDIA API key ou qualquer segredo no HTML/JS público.
 
 ### Venda
-O checkout e o Camaleo devem usar `db.rpc('hend_register_sale', ...)`. A RPC valida sessão/perfil, bloqueia produtos e grava venda + baixa de estoque atomicamente. Não reintroduzir insert de venda e update de estoque em duas chamadas separadas.
+O checkout e o Camaleo devem usar `db.rpc('hend_register_sale', ...)`. A RPC valida sessão/perfil, bloqueia produtos e grava venda + baixa de estoque atomicamente. Seu search_path está vazio e as referências a tabelas/auth são qualificadas por schema. Não reintroduzir insert de venda e update de estoque em duas chamadas separadas.
 
 ### Camaleo
 - Modelo de texto: NVIDIA Nemotron 3 Ultra via Edge Function.
