@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const status = String(linked.status || "").toLowerCase();
-    if (status === "bloqueado") return reply(403, { status: "bloqueado", message: "Esta conta está bloqueada. Fale com o administrador." });
+    if (status === "bloqueado") return reply(200, { status: "bloqueado", message: "Esta conta está bloqueada. Fale com o administrador." });
     if (status !== "ativo") return reply(200, { status: "pendente", message: "Cadastro criado. Aguarde a aprovação de um administrador.", profile: linked });
 
     return reply(200, { status: "ativo", profile: linked });
