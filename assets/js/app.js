@@ -1227,7 +1227,8 @@
 
     async function aprovarUsuario(id) {
       if (!exigirAdmin()) return;
-      await db.from('perfis_usuarios').update({ status: 'ativo' }).eq('id', id);
+      const { error } = await db.from('perfis_usuarios').update({ status: 'ativo' }).eq('id', id);
+      if (error) return alert('Não foi possível aprovar o usuário: ' + error.message);
       await carregarUsuarios();
       renderizarEquipe();
     }
