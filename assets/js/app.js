@@ -1838,6 +1838,7 @@
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
       let finalText = '';
+      const baseText = input.value.trim();
       recognition.onstart = () => {
         camaleoListening = true;
         button?.classList.add('is-listening');
@@ -1851,9 +1852,8 @@
           if (event.results[i].isFinal) finalText += value;
           else interim += value;
         }
-        const current = input.value.trim();
         const recognized = (finalText + (interim ? ' ' + interim : '')).trim();
-        input.value = [current, recognized].filter(Boolean).join(current ? ' ' : '');
+        input.value = [baseText, recognized].filter(Boolean).join(baseText ? ' ' : '');
       };
       recognition.onerror = (event) => {
         const errors = {
