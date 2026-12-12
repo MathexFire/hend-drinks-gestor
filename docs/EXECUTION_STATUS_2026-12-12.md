@@ -1,4 +1,6 @@
-# Hend Drinks — execução segurança + Hend AI (12/12/2026)
+# Hend Drinks — registro histórico de execução (12/12/2026)
+
+> **ATENÇÃO: documento histórico, não usar como estado atual.** Foi escrito antes da troca do provedor e antes da aplicação de RLS. Para o estado atual, leia `docs/QA_REPORT_2026-12-12.md`, `docs/SECURITY.md` e `docs/AI_HANDOFF.md`. O texto abaixo registra decisões e bloqueios daquele momento; referências a Gemini, RLS desativado e funções não implantadas estão desatualizadas.
 
 ## Decisões aprovadas
 - Hend AI: escolher o modelo pelo equilíbrio entre custo e capacidade; implementação inicial usa `gemini-3.5-flash-lite`, modelo estável listado pela documentação Google consultada em 12/12/2026.
