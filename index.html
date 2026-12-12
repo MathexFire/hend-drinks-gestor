@@ -81,6 +81,36 @@
 .light-mode .stock-goal-progress{background:rgba(37,150,83,.15)}
 @media(max-width:640px){.finance-top-highlights{grid-template-columns:1fr;gap:9px}.finance-top-highlights .finance-highlight{min-height:132px;padding:16px}.stock-goal-highlight>div:first-child>strong{font-size:30px}.stock-goal-details{font-size:8px;gap:6px 12px}}
 
+
+/* Camaleo AI */
+#camaleo-launcher{position:fixed;right:22px;bottom:22px;z-index:9998;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#d5ff8a,#8fce45);color:#15220e;box-shadow:0 10px 35px #0005;display:none;align-items:center;justify-content:center;font-size:27px;font-weight:900;cursor:pointer}
+#camaleo-launcher span{font-size:26px}
+#camaleo-panel{position:fixed;z-index:9999;right:22px;bottom:96px;width:min(420px,calc(100vw - 28px));height:min(650px,calc(100dvh - 125px));background:var(--surface,#101711);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:22px;box-shadow:0 24px 70px #0008;display:none;flex-direction:column;overflow:hidden;color:var(--text,#f4f7f1)}
+#camaleo-panel.open{display:flex}
+.camaleo-head{display:flex;align-items:center;gap:11px;padding:15px 16px;border-bottom:1px solid var(--line,rgba(255,255,255,.1));background:linear-gradient(110deg,rgba(185,243,108,.12),transparent)}
+.camaleo-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--accent-wash,rgba(185,243,108,.14));font-size:23px}
+.camaleo-head strong{font-size:14px;display:block}.camaleo-head small{font-size:10px;color:var(--muted,#a4ada0)}
+.camaleo-close{margin-left:auto;border:0;background:transparent;color:inherit;font-size:23px;cursor:pointer}
+#camaleo-messages{padding:15px;display:flex;flex-direction:column;gap:11px;overflow:auto;flex:1}
+.camaleo-msg{max-width:91%;padding:11px 13px;border-radius:15px;background:var(--surface-2,#202820);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.camaleo-msg.user{align-self:flex-end;background:rgba(185,243,108,.17);border:1px solid rgba(185,243,108,.2)}
+.camaleo-msg.assistant{align-self:flex-start}
+.camaleo-msg.error{border:1px solid rgba(255,100,100,.35)}
+.camaleo-quick{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+.camaleo-quick button{border:1px solid var(--line,rgba(255,255,255,.14));border-radius:20px;padding:7px 10px;background:transparent;color:var(--text,#f4f7f1);font-size:10px;cursor:pointer}
+.camaleo-compose{border-top:1px solid var(--line,rgba(255,255,255,.1));padding:11px;display:flex;gap:8px;align-items:flex-end}
+#camaleo-input{flex:1;min-height:42px;max-height:110px;resize:vertical;border-radius:13px;border:1px solid var(--line,rgba(255,255,255,.15));background:var(--surface-2,#202820);color:var(--text,#f4f7f1);padding:11px;font:inherit;font-size:12px}
+.camaleo-send{width:42px;height:42px;border:0;border-radius:13px;background:var(--accent,#b9f36c);color:#14200d;font-size:18px;font-weight:900;cursor:pointer}
+.camaleo-tools{display:flex;gap:10px;align-items:center;padding:0 14px 10px;color:var(--muted,#a4ada0);font-size:10px}
+.camaleo-tools label{cursor:pointer}.camaleo-tools input{display:none}
+#camaleo-attachment{display:none;padding:5px 14px;font-size:10px;color:var(--accent,#b9f36c)}
+.camaleo-proposal{margin:0 14px 10px;padding:12px;border:1px solid rgba(185,243,108,.35);background:rgba(185,243,108,.07);border-radius:14px;font-size:11px}
+.camaleo-proposal strong{display:block;margin-bottom:5px}.camaleo-proposal-actions{display:flex;gap:8px;margin-top:10px}
+.camaleo-proposal button{border:0;border-radius:9px;padding:8px 12px;font-size:10px;font-weight:800;cursor:pointer}
+.camaleo-confirm{background:var(--accent,#b9f36c);color:#14200d}.camaleo-cancel{background:var(--surface-3,#303b30);color:var(--text,#f4f7f1)}
+.camaleo-loading{opacity:.7;font-style:italic}
+@media(max-width:560px){#camaleo-launcher{right:15px;bottom:15px}#camaleo-panel{right:8px;bottom:84px;width:calc(100vw - 16px);height:calc(100dvh - 105px);border-radius:18px}}
+
 </style>
 </head>
 
@@ -407,6 +437,22 @@
 <button class="btn btn-secondary" onclick="fecharModais()" style="width: 100%; margin-top: 10px;">Fechar</button>
 </div>
 </div>
+
+<button id="camaleo-launcher" type="button" onclick="toggleCamaleo()" aria-label="Abrir Camaleo"><span>🦎</span></button>
+<section id="camaleo-panel" aria-label="Assistente Camaleo">
+  <header class="camaleo-head"><div class="camaleo-avatar">🦎</div><div><strong>Camaleo</strong><small>Assistente inteligente · Hend Drinks</small></div><button class="camaleo-close" onclick="toggleCamaleo()" aria-label="Fechar">×</button></header>
+  <div id="camaleo-messages"><div class="camaleo-msg assistant">Oi! Eu sou o Camaleo. Posso consultar seu estoque, analisar as vendas, preparar cadastros e montar relatórios. Quando uma ação alterar o sistema, vou mostrar os detalhes e pedir sua confirmação antes.</div></div>
+  <div class="camaleo-quick">
+    <button onclick="camaleoQuick('Faça um relatório financeiro do período disponível')">Relatório financeiro</button>
+    <button onclick="camaleoQuick('Analise meu estoque e indique prioridades de reposição')">Analisar estoque</button>
+    <button onclick="camaleoQuick('Quais são os produtos mais vendidos?')">Mais vendidos</button>
+  </div>
+  <div id="camaleo-proposal-slot"></div>
+  <div id="camaleo-attachment"></div>
+  <div class="camaleo-tools"><label>＋ Enviar foto<input id="camaleo-image" type="file" accept="image/*" onchange="camaleoSelectImage(event)"></label><span id="camaleo-image-name">Fotos de produtos</span><span style="margin-left:auto">Confirmação antes de executar</span></div>
+  <div class="camaleo-compose"><textarea id="camaleo-input" placeholder="Peça algo ao Camaleo..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();camaleoSend()}"></textarea><button class="camaleo-send" id="camaleo-send" onclick="camaleoSend()" aria-label="Enviar">➤</button></div>
+</section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -744,38 +790,36 @@
 
     // CORREÇÃO CRÍTICA DO BLOQUEIO: Consulta o Banco de Dados em tempo real
     async function verificarSessaoUsuario() {
-      const sessaoRaw = localStorage.getItem('hend_user_session');
-      if (!sessaoRaw) {
-        document.getElementById('auth-modal').classList.add('active');
-        return;
-      }
+      camaleoUpdateVisibility();
       try {
-        const sessao = JSON.parse(sessaoRaw);
-        const seteDiasMs = 7 * 24 * 60 * 60 * 1000;
-        if (!sessao?.user?.email || !sessao.timestamp || Date.now() - sessao.timestamp >= seteDiasMs) {
-          fazerLogout();
+        const { data: sessionData, error: sessionError } = await db.auth.getSession();
+        const session = sessionData?.session;
+        if (sessionError || !session) {
+          usuarioAtual = null;
+          document.getElementById('auth-modal').classList.add('active');
           return;
         }
         const { data: perfil, error } = await db.from('perfis_usuarios')
-          .select('id,nome,email,cargo,status,is_owner')
-          .eq('email', sessao.user.email).maybeSingle();
+          .select('id,nome,email,cargo,status,is_owner,auth_user_id')
+          .eq('auth_user_id', session.user.id).maybeSingle();
         if (error || !perfil || perfil.status !== 'ativo') {
-          localStorage.removeItem('hend_user_session');
+          await db.auth.signOut();
+          usuarioAtual = null;
           document.getElementById('auth-modal').classList.add('active');
-          alert('Sua sessão expirou ou seu acesso não está ativo. Entre novamente.');
           return;
         }
         usuarioAtual = perfil;
         document.getElementById('auth-modal').classList.remove('active');
         await inicializarAppComUsuario();
       } catch (e) {
-        console.error('Falha ao validar sessão:', e);
-        localStorage.removeItem('hend_user_session');
+        console.error('Falha ao validar sessão Auth:', e);
+        await db.auth.signOut();
         document.getElementById('auth-modal').classList.add('active');
       }
     }
 
     async function inicializarAppComUsuario() {
+      camaleoUpdateVisibility();
       document.getElementById('current-user-name').innerText = usuarioAtual.nome;
       document.getElementById('current-user-role').innerText = usuarioAtual.cargo;
 
@@ -851,29 +895,34 @@
     async function processarLogin() {
       const email = document.getElementById('login-email').value.trim();
       const senha = document.getElementById('login-senha').value;
-
-      const { data: users, error } = await db.from('perfis_usuarios').select('*').eq('email', email);
-
-      if (error) return alert('Não foi possível conectar ao banco de dados. Verifique a conexão e tente novamente.');
-      if (!users || users.length === 0) return alert('Usuário não encontrado. Verifique seu e-mail ou peça um cadastro.');
-
-      const usr = users[0];
-      if (usr.senha !== senha) {
-        return alert('Senha incorreta.');
+      const btn = document.querySelector('#form-login button[type="submit"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Conectando...'; }
+      try {
+        const bridge = await fetch(`${SUPABASE_URL}/functions/v1/hend-auth-bridge`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+          body: JSON.stringify({ email, password: senha })
+        });
+        const migrated = await bridge.json();
+        if (!bridge.ok) return alert(migrated.error || 'Não foi possível validar sua conta.');
+        const { data: auth, error: authError } = await db.auth.signInWithPassword({ email, password: senha });
+        if (authError || !auth.user) return alert('Não foi possível entrar. Confira sua senha ou use a recuperação de acesso.');
+        const { data: perfil, error } = await db.from('perfis_usuarios')
+          .select('id,nome,email,cargo,status,is_owner,auth_user_id')
+          .eq('auth_user_id', auth.user.id).maybeSingle();
+        if (error || !perfil || perfil.status !== 'ativo') {
+          await db.auth.signOut();
+          return alert(perfil?.status === 'bloqueado' ? 'Acesso bloqueado pelo administrador.' : 'Seu cadastro não está ativo. Fale com um administrador.');
+        }
+        usuarioAtual = perfil;
+        document.getElementById('auth-modal').classList.remove('active');
+        await inicializarAppComUsuario();
+      } catch (e) {
+        console.error('Falha no login:', e);
+        alert('Não foi possível conectar ao serviço de autenticação. Tente novamente.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = 'Entrar no sistema <span>↗</span>'; }
       }
-
-      if (usr.status === 'pendente') {
-        return alert('Seu cadastro ainda está PENDENTE de aprovação do Administrador.');
-      }
-
-      if (usr.status === 'bloqueado') {
-        return alert('⛔ ACESSO BLOQUEADO: Seu usuário foi bloqueado pelo Administrador.');
-      }
-
-      usuarioAtual = { id: usr.id, nome: usr.nome, email: usr.email, cargo: usr.cargo, status: usr.status, is_owner: !!usr.is_owner };
-      salvarSessao(usuarioAtual);
-      document.getElementById('auth-modal').classList.remove('active');
-      inicializarAppComUsuario();
     }
 
     async function processarSolicitacaoCadastro() {
@@ -932,7 +981,8 @@
       localStorage.setItem('hend_user_session', JSON.stringify({ user: perfilSeguro, timestamp: Date.now() }));
     }
 
-    function fazerLogout() {
+    async function fazerLogout() {
+      try { await db.auth.signOut(); } catch (e) { console.warn(e); }
       localStorage.removeItem('hend_user_session');
       usuarioAtual = null;
       location.reload();
@@ -947,18 +997,16 @@
       const atual = document.getElementById('my-pwd-atual').value;
       const nova = document.getElementById('my-pwd-nova').value;
       const confirm = document.getElementById('my-pwd-nova-confirm').value;
-
       if (!usuarioAtual) return;
       if (nova !== confirm) return alert('As novas senhas não coincidem.');
-      if (nova.length < 6) return alert('A nova senha deve ter no mínimo 6 caracteres.');
-
-      const { data: users } = await db.from('perfis_usuarios').select('*').eq('id', usuarioAtual.id);
-      if (users && users[0] && users[0].senha !== atual) {
-        return alert('Sua senha atual está incorreta!');
-      }
-
-      await db.from('perfis_usuarios').update({ senha: nova }).eq('id', usuarioAtual.id);
-      alert('Sua senha foi alterada com sucesso!');
+      if (nova.length < 8) return alert('A nova senha deve ter pelo menos 8 caracteres.');
+      const { data: authData } = await db.auth.getUser();
+      if (!authData?.user) return alert('Sua sessão expirou. Entre novamente.');
+      const { error: verifyError } = await db.auth.signInWithPassword({ email: usuarioAtual.email, password: atual });
+      if (verifyError) return alert('Sua senha atual está incorreta.');
+      const { error } = await db.auth.updateUser({ password: nova });
+      if (error) return alert('Não foi possível alterar a senha: ' + error.message);
+      alert('Senha alterada com segurança pelo Supabase Auth.');
       fecharModais();
     }
 
@@ -2097,7 +2145,153 @@
       if (overlay?.classList?.contains('modal-overlay') && overlay.id !== 'auth-modal') fecharModais();
     });
 
-  </script>
+  
+    // --- CAMALEO: chat operacional ---
+    let camaleoHistory = [];
+    let camaleoPendingAction = null;
+    let camaleoImageData = null;
+    function toggleCamaleo() {
+      const panel = document.getElementById('camaleo-panel');
+      if (!panel) return;
+      panel.classList.toggle('open');
+      if (panel.classList.contains('open')) setTimeout(()=>document.getElementById('camaleo-input')?.focus(),80);
+    }
+    function camaleoAddMessage(role, text, error=false) {
+      const list = document.getElementById('camaleo-messages');
+      const item = document.createElement('div');
+      item.className = 'camaleo-msg ' + role + (error?' error':'');
+      item.textContent = String(text || '');
+      list.appendChild(item);
+      list.scrollTop = list.scrollHeight;
+    }
+    function camaleoQuick(text) {
+      document.getElementById('camaleo-input').value = text;
+      camaleoSend();
+    }
+    function camaleoCompressImage(file) {
+      return new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onerror=()=>reject(new Error('Não consegui ler a imagem.'));
+        reader.onload=()=>{
+          const img=new Image();
+          img.onerror=()=>reject(new Error('Imagem inválida.'));
+          img.onload=()=>{
+            const scale=Math.min(1,1200/Math.max(img.width,img.height));
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.max(1,Math.round(img.width*scale));
+            canvas.height=Math.max(1,Math.round(img.height*scale));
+            canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+            resolve(canvas.toDataURL('image/jpeg',.78));
+          };
+          img.src=reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    async function camaleoSelectImage(event) {
+      const file=event.target.files?.[0];
+      if(!file) return;
+      if(!file.type.startsWith('image/')) { event.target.value=''; return alert('Escolha uma imagem válida.'); }
+      if(file.size>15*1024*1024) { event.target.value=''; return alert('A imagem deve ter até 15 MB.'); }
+      try {
+        camaleoImageData=await camaleoCompressImage(file);
+        document.getElementById('camaleo-image-name').textContent='Imagem anexada: '+file.name;
+        document.getElementById('camaleo-attachment').style.display='block';
+        document.getElementById('camaleo-attachment').textContent='Imagem pronta para análise e possível cadastro.';
+      } catch(e) { alert(e.message); }
+    }
+    function camaleoActionLabel(action) {
+      if(action.type==='create_product') return 'Cadastrar produto: '+(action.nome||'Novo produto');
+      if(action.type==='update_product') return 'Atualizar produto: '+(action.nome||'Produto existente');
+      if(action.type==='create_sale') return 'Registrar venda com '+(action.itens||[]).length+' item(ns)';
+      return 'Confirmar ação';
+    }
+    function camaleoShowProposal(action) {
+      camaleoPendingAction=action;
+      const slot=document.getElementById('camaleo-proposal-slot');
+      slot.innerHTML='';
+      const card=document.createElement('div'); card.className='camaleo-proposal';
+      const title=document.createElement('strong'); title.textContent='Ação preparada — precisa da sua confirmação';
+      const detail=document.createElement('div'); detail.textContent=camaleoActionLabel(action);
+      const details=document.createElement('pre'); details.style.whiteSpace='pre-wrap'; details.style.fontSize='10px'; details.style.opacity='.8'; details.textContent=JSON.stringify(action,(k,v)=>k==='imagem_data_url'?'[imagem anexada]':v,2);
+      const actions=document.createElement('div'); actions.className='camaleo-proposal-actions';
+      const yes=document.createElement('button'); yes.className='camaleo-confirm'; yes.textContent='Confirmar e executar'; yes.onclick=camaleoConfirmAction;
+      const no=document.createElement('button'); no.className='camaleo-cancel'; no.textContent='Cancelar'; no.onclick=()=>{camaleoPendingAction=null;slot.innerHTML='';camaleoAddMessage('assistant','Tudo bem. Não alterei nada no aplicativo.');};
+      actions.append(yes,no); card.append(title,detail,details,actions); slot.appendChild(card);
+    }
+    async function camaleoCall(payload) {
+      const {data,error}=await db.auth.getSession();
+      const token=data?.session?.access_token;
+      if(error||!token) throw new Error('Sua sessão expirou. Entre novamente no Hend Drinks.');
+      const response=await fetch(SUPABASE_URL+'/functions/v1/hend-ai-assistant',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+token},
+        body:JSON.stringify(payload)
+      });
+      const result=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+      if(!response.ok) throw new Error(result.error||'Falha ao falar com o Camaleo.');
+      return result;
+    }
+    async function camaleoSend() {
+      const input=document.getElementById('camaleo-input');
+      const message=input.value.trim();
+      if(!message&&!camaleoImageData) return;
+      if(!usuarioAtual) return camaleoAddMessage('assistant','Entre no sistema para conversar comigo.',true);
+      input.value='';
+      camaleoAddMessage('user',message || 'Analise esta imagem e me ajude a cadastrar o produto.');
+      const loading=document.createElement('div'); loading.className='camaleo-msg assistant camaleo-loading'; loading.textContent='Camaleo está analisando...';
+      const list=document.getElementById('camaleo-messages'); list.appendChild(loading); list.scrollTop=list.scrollHeight;
+      document.getElementById('camaleo-send').disabled=true;
+      try {
+        const result=await camaleoCall({mode:'chat',message,image_data_url:camaleoImageData,history:camaleoHistory.slice(-8)});
+        loading.remove();
+        camaleoAddMessage('assistant',result.reply||'Não consegui preparar uma resposta.');
+        camaleoHistory.push({role:'user',content:message || '[imagem enviada]'});
+        camaleoHistory.push({role:'assistant',content:result.reply||''});
+        camaleoHistory=camaleoHistory.slice(-12);
+        if(result.action) camaleoShowProposal(result.action);
+        if(result.image_description) camaleoAddMessage('assistant','Identificação visual: '+result.image_description);
+        camaleoImageData=null;
+        document.getElementById('camaleo-image').value='';
+        document.getElementById('camaleo-image-name').textContent='Fotos de produtos';
+        document.getElementById('camaleo-attachment').style.display='none';
+      } catch(e) {
+        loading.remove();
+        camaleoAddMessage('assistant',e.message,true);
+      } finally { document.getElementById('camaleo-send').disabled=false; }
+    }
+    async function camaleoConfirmAction() {
+      if(!camaleoPendingAction) return;
+      const action=camaleoPendingAction;
+      const buttons=document.querySelectorAll('#camaleo-proposal-slot button');
+      buttons.forEach(b=>b.disabled=true);
+      camaleoAddMessage('assistant','Executando a ação confirmada...');
+      try {
+        const result=await camaleoCall({mode:'execute',action});
+        camaleoAddMessage('assistant',result.message||'Ação concluída.');
+        camaleoPendingAction=null;
+        document.getElementById('camaleo-proposal-slot').innerHTML='';
+        if(typeof carregarProdutos==='function') await carregarProdutos();
+        if(typeof carregarVendas==='function') await carregarVendas();
+        if(typeof renderizarVendas==='function') renderizarVendas();
+        if(typeof renderizarEstoque==='function') renderizarEstoque();
+        if(typeof atualizarFinanceiro==='function') atualizarFinanceiro();
+        if(typeof renderizarHistoricoVendas==='function') renderizarHistoricoVendas();
+        if(typeof renderizarRelatorioVendedores==='function') renderizarRelatorioVendedores();
+        if(typeof gerarDiagnosticoEstoqueIA==='function') gerarDiagnosticoEstoqueIA();
+        if(typeof gerarDiagnosticoFinanceiroIA==='function') gerarDiagnosticoFinanceiroIA();
+      } catch(e) {
+        camaleoAddMessage('assistant',e.message,true);
+        buttons.forEach(b=>b.disabled=false);
+      }
+    }
+    function camaleoUpdateVisibility() {
+      const launcher=document.getElementById('camaleo-launcher');
+      if(launcher) launcher.style.display=usuarioAtual?'flex':'none';
+      if(!usuarioAtual) document.getElementById('camaleo-panel')?.classList.remove('open');
+    }
+
+</script>
 </body>
 
 </html>
