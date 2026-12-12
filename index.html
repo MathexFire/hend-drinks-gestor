@@ -261,14 +261,13 @@
 <div class="modal-overlay" id="modal-conta">
 <div class="modal-card">
 <h3 style="margin-bottom:8px">Informações da conta</h3>
-<p style="font-size:10px;color:var(--muted);margin:0 0 16px">Edite seus dados sem criar outro perfil. Seu histórico, vendas e permissões continuam vinculados à mesma conta.</p>
+<p style="font-size:10px;color:var(--muted);margin:0 0 16px">Seu acesso é feito por Google ou Apple. O e-mail vem do provedor e fica vinculado à identidade; aqui você pode alterar seu nome.</p>
 <div class="form-group"><label>Nome completo</label><input class="form-control" id="conta-nome" type="text" autocomplete="name"/></div>
-<div class="form-group"><label>E-mail</label><input class="form-control" id="conta-email" type="email" autocomplete="email"/></div>
-<div class="form-group"><label>Nova senha <span style="color:var(--muted);font-weight:400">(opcional)</span></label><input class="form-control" id="conta-senha" type="password" placeholder="Deixe em branco para manter a atual" autocomplete="new-password"/></div>
-<div class="form-group"><label>Confirmar nova senha</label><input class="form-control" id="conta-senha-confirm" type="password" placeholder="Repita a nova senha" autocomplete="new-password"/></div>
-<div class="account-note">As informações serão atualizadas no mesmo cadastro. Nenhum produto, venda ou dado histórico será apagado.</div>
+<div class="account-note">Seu perfil, cargo, vendas e histórico permanecem vinculados à mesma conta.</div>
 <div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="fecharModais()" style="flex:1">Cancelar</button><button class="btn btn-primary" onclick="salvarInformacoesConta()" style="flex:1">Salvar alterações</button></div>
 <div class="danger-zone"><strong style="color:var(--danger);font-size:12px">Solicitar exclusão da minha conta</strong><p>Seu pedido será enviado ao administrador. A conta só será excluída depois da aprovação. Seus registros históricos de vendas permanecem no sistema.</p><button class="btn btn-danger btn-sm" style="width:100%" onclick="solicitarExclusaoConta()">Enviar solicitação de exclusão</button></div>
+</div></div>
+
 </div></div>
 <div class="modal-overlay" id="modal-minha-senha">
   <div class="modal-card">
@@ -292,50 +291,14 @@
     </div>
   </div>
 </div>
-<div class="modal-overlay" id="modal-alterar-senha-adm">
-<div class="modal-card">
-<h3 style="margin-bottom: 12px;">Redefinir Senha do Usuário</h3>
-<input id="reset-user-id" type="hidden"/>
-<div class="form-group">
-<label>Usuário</label>
-<input class="form-control" id="reset-user-nome" readonly="" type="text"/>
-</div>
-<div class="form-group">
-<label>Nova Senha</label>
-<input class="form-control" id="reset-nova-senha-adm" placeholder="Digite a nova senha" type="password"/>
-</div>
-<div style="display: flex; gap: 8px; margin-top: 14px;">
-<button class="btn btn-secondary" onclick="fecharModais()" style="flex:1;">Cancelar</button>
-<button class="btn" onclick="salvarNovaSenhaUsuarioAdm()" style="flex:1;">Salvar Nova Senha</button>
-</div>
-</div>
-</div>
 <div class="modal-overlay" id="modal-usuario">
 <div class="modal-card">
 <h3 style="margin-bottom: 12px;">Adicionar Colaborador</h3>
-<div class="form-group">
-<label>Nome Completo</label>
-<input class="form-control" id="usr-nome" type="text"/>
-</div>
-<div class="form-group">
-<label>E-mail</label>
-<input class="form-control" id="usr-email" type="email"/>
-</div>
-<div class="form-group">
-<label>Senha Inicial</label>
-<input class="form-control" id="usr-senha" type="password" placeholder="Mínimo de 8 caracteres"/>
-</div>
-<div class="form-group">
-<label>Cargo / Permissão</label>
-<select class="form-control" id="usr-cargo">
-<option value="Vendedor">Vendedor</option>
-<option value="ADM">Administrador (ADM)</option>
-</select>
-</div>
-<div style="display: flex; gap: 8px; margin-top: 14px;">
-<button class="btn btn-secondary" onclick="fecharModais()" style="flex:1;">Cancelar</button>
-<button class="btn" onclick="salvarNovoUsuario()" style="flex:1;">Salvar Usuário</button>
-</div>
+<p style="font-size:11px;color:var(--muted);margin:0 0 16px">Crie o perfil e defina o cargo. O colaborador entra depois com a conta Google ou Apple cadastrada neste e-mail.</p>
+<div class="form-group"><label>Nome completo</label><input class="form-control" id="usr-nome" type="text" autocomplete="name"/></div>
+<div class="form-group"><label>E-mail da conta Google ou Apple</label><input class="form-control" id="usr-email" type="email" autocomplete="email"/></div>
+<div class="form-group"><label>Cargo / Permissão</label><select class="form-control" id="usr-cargo"><option value="Vendedor">Vendedor</option><option value="ADM">Administrador (ADM)</option></select></div>
+<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-secondary" onclick="fecharModais()" style="flex:1">Cancelar</button><button class="btn" onclick="salvarNovoUsuario()" style="flex:1">Criar perfil</button></div>
 </div>
 </div>
 <div class="modal-overlay" id="modal-configuracoes">
