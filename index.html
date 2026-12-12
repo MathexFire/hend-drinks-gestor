@@ -2171,6 +2171,7 @@
     function camaleoActionLabel(action) {
       if(action.type==='create_product') return 'Cadastrar produto: '+(action.nome||'Novo produto');
       if(action.type==='update_product') return 'Atualizar produto: '+(action.nome||'Produto existente');
+      if(action.type==='adjust_stock') return 'Ajustar estoque de '+(action.nome||'produto existente')+': '+action.quantidade+' unidade(s)';
       if(action.type==='create_sale') return 'Registrar venda com '+(action.itens||[]).length+' item(ns)';
       return 'Confirmar ação';
     }
