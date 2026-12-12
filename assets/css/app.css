@@ -2044,7 +2044,7 @@ to {
   color:var(--accent)
 }
 
-/* 05. Dialogs and modal components */
+/* 04. Dialogs and modal components */
 .modal-overlay {
   position:fixed;
   inset:0;
@@ -2179,7 +2179,7 @@ select.form-control {
   background:var(--surface-2)
 }
 
-/* 04. Authentication and account screens */
+/* 05. Authentication and account screens */
 .auth-overlay {
   z-index:3000;
   padding:0;
@@ -3627,6 +3627,7 @@ select.form-control {
 
 }
 
+/* 06. Camaleo floating launcher and chat panel */
 /* Camaleo AI */
 #camaleo-launcher {
   position:fixed;
