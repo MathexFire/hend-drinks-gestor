@@ -1279,39 +1279,18 @@
       if (!carrinho.length) return alert('O carrinho está vazio.');
       const valorFinal = Number(document.getElementById('venda-valor-final').value);
       const pagamento = document.getElementById('venda-pagamento').value;
-      const valorCalculado = carrinho.reduce((sum, item) => sum + (Number(item.preco) * Number(item.quantidade)), 0);
-      if (!Number.isFinite(valorFinal) || valorFinal <= 0) {
-        return alert('Informe um valor total válido, maior que zero.');
+      if (!Number.isFinite(valorFinal) || valorFinal <= 0) return alert('Informe um valor total válido, maior que zero.');
+      const itens = carrinho.map(item => ({ produto_id: item.produto_id, quantidade: Number(item.quantidade), preco: Number(item.preco) }));
+      const { data: saleId, error } = await db.rpc('hend_register_sale', {
+        p_profile_id: usuarioAtual.id,
+        p_total: valorFinal,
+        p_payment: pagamento,
+        p_items: itens
+      });
+      if (error || !saleId) {
+        console.error('Falha ao registrar venda:', error);
+        return alert(error?.message?.includes('Estoque insuficiente') ? error.message : 'Não foi possível registrar a venda. Atualize o estoque e tente novamente.');
       }
-      for (const item of carrinho) {
-        const atual = produtos.find(p => p.id === item.produto_id);
-        if (!atual || Number(atual.estoque) < Number(item.quantidade)) {
-          return alert(`Estoque insuficiente para ${escapeHtml(item.nome)}. Atualize o catálogo antes de continuar.`);
-        }
-      }
-      const comissaoTotal = carrinho.reduce((sum, item) => sum + (Number(item.comissao) * Number(item.quantidade)), 0);
-
-      const { data, error } = await db.from('vendas').insert([{
-        vendedor_id: usuarioAtual ? usuarioAtual.id : 'usr-anon',
-        vendedor_nome: usuarioAtual ? usuarioAtual.nome : 'Vendedor',
-        total: valorFinal,
-        comissao_total: comissaoTotal,
-        forma_pagamento: pagamento,
-        itens: carrinho
-      }]);
-
-      if (error) {
-        return alert('Erro ao salvar venda no banco de dados. Tente novamente.');
-      }
-
-      for (let item of carrinho) {
-        const prod = produtos.find(p => p.id === item.produto_id);
-        if (prod) {
-          const novoEstoque = Math.max(0, prod.estoque - item.quantidade);
-          await db.from('produtos').update({ estoque: novoEstoque }).eq('id', prod.id);
-        }
-      }
-
       alert('Venda gravada com sucesso!');
       carrinho = [];
       atualizarCarrinhoBar();
