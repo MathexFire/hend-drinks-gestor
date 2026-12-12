@@ -17,6 +17,7 @@ Você está continuando um sistema existente. Não recrie o projeto do zero e n�
 - Não expor NVIDIA API key, Supabase service-role ou tokens no frontend.
 - Não usar a coluna legada `perfis_usuarios.senha` em consultas do cliente.
 - Não criar vendas por inserts diretos nem atualizar estoque em chamada separada. Usar `hend_register_sale`.
+- Não excluir vendas com DELETE direto. Usar `hend_delete_sale`, que estorna o estoque atomicamente e aborta se os itens/produtos não puderem ser reconciliados.
 - Não executar ações do Camaleo sem confirmação explícita do usuário.
 - Não enfraquecer RLS para "fazer funcionar". Corrigir a policy correta.
 - Documentar alterações SQL em migration e explicar o impacto.
@@ -39,4 +40,8 @@ Antes de integrar mudanças concorrentes, revisar o diff e resolver conflitos ma
 - A transcrição não envia a mensagem automaticamente.
 - A interface ainda precisa de validação real em dispositivos.
 - Login real e permissões por cargo ainda precisam de teste.
+- Migration `20261212171952_grant_safe_profile_updates.sql`: grants limitados para atualizar dados de perfil.
+- Migration `20261212172022_add_atomic_sale_reversal.sql`: RPC segura para estorno de venda.
+- Modal de recuperação de senha incluído no HTML.
+- Relatório de testes: `docs/QA_REPORT_2026-12-12.md` (fonte atual do status; substitui snapshots anteriores).
 - Não houve merge para `main` nesta etapa.
