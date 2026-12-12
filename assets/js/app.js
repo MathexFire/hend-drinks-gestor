@@ -9,16 +9,6 @@
     const SUPABASE_URL = 'https://agqemurpwgmdvqciuifm.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_eguuaPeP48oeL4MwYce9AA_nUFxW9ww';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    db.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setTimeout(() => {
-          abrirModalMinhaSenha();
-          const current = document.getElementById('my-pwd-atual');
-          if (current) { current.value = ''; current.placeholder = 'Deixe em branco ao usar o link de recuperação'; }
-        }, 0);
-      }
-    });
-
     // ESTADO GLOBAL DA APLICAÇÃO
     let usuarioAtual = null;
     let produtos = [];
@@ -501,30 +491,6 @@
       localStorage.removeItem('hend_user_session');
       usuarioAtual = null;
       location.reload();
-    }
-
-    function abrirModalMinhaSenha() {
-      fecharModais();
-      document.getElementById('modal-minha-senha').classList.add('active');
-    }
-
-    async function salvarMinhaNovaSenha() {
-      const atual = document.getElementById('my-pwd-atual').value;
-      const nova = document.getElementById('my-pwd-nova').value;
-      const confirm = document.getElementById('my-pwd-nova-confirm').value;
-      if (!usuarioAtual) return;
-      if (nova !== confirm) return alert('As novas senhas não coincidem.');
-      if (nova.length < 8) return alert('A nova senha deve ter pelo menos 8 caracteres.');
-      const { data: authData } = await db.auth.getUser();
-      if (!authData?.user) return alert('Sua sessão expirou. Entre novamente.');
-      if (atual) {
-        const { error: verifyError } = await db.auth.signInWithPassword({ email: usuarioAtual.email, password: atual });
-        if (verifyError) return alert('Sua senha atual está incorreta.');
-      }
-      const { error } = await db.auth.updateUser({ password: nova });
-      if (error) return alert('Não foi possível alterar a senha: ' + error.message);
-      alert('Senha alterada com segurança pelo Supabase Auth.');
-      fecharModais();
     }
 
     // --- NAVEGAÇÃO DE ABAS ---
