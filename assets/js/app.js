@@ -1849,6 +1849,7 @@
         camaleoListening = true;
         button?.classList.add('is-listening');
         button?.setAttribute('aria-label', 'Parar gravação');
+        button?.setAttribute('aria-pressed', 'true');
         if (button) button.title = 'Parar gravação';
       };
       recognition.onresult = (event) => {
@@ -1875,6 +1876,7 @@
         camaleoRecognition = null;
         button?.classList.remove('is-listening');
         button?.setAttribute('aria-label', 'Falar com Camaleo');
+        button?.setAttribute('aria-pressed', 'false');
         if (button) button.title = 'Falar com Camaleo';
         if (finalText.trim()) input.focus();
       };
