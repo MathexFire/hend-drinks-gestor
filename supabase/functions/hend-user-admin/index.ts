@@ -30,7 +30,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="create_user"){
       const nome=String(body.nome||"").trim(),email=String(body.email||"").trim().toLowerCase(),cargo=String(body.cargo||"Vendedor");
       if(!nome||!email||!email.includes("@")||!["ADM","Vendedor"].includes(cargo)) return reply(400,{error:"Confira nome, e-mail e cargo."});
-      const {data:existing,error:lookupError}=await admin.from("perfis_usuarios").select("id").ilike("email",email).maybeSingle();
+      const {data:existing,error:lookupError}=await admin.from("perfis_usuarios").select("id").eq("email",email).maybeSingle();
       if(lookupError) return reply(500,{error:"Não foi possível verificar se o e-mail já está cadastrado."});
       if(existing) return reply(409,{error:"Este e-mail já possui um perfil. Edite o cadastro existente em vez de criar outro."});
       const {data:created,error:insertError}=await admin.from("perfis_usuarios").insert([{
