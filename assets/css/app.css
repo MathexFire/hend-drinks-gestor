@@ -3981,3 +3981,78 @@ select.form-control {
 .auth-status-message:empty{display:none}
 .auth-social-btn[aria-busy=true] .auth-social-label:after{content:" · abrindo...";font-weight:500}
 @media(max-width:760px){.auth-social-btn{min-height:56px;font-size:13px}.auth-social-choice{margin-top:12px}}
+
+
+/* Tela de acesso premium Hend Drinks */
+.auth-overlay{position:fixed;inset:0;padding:0;align-items:stretch;justify-content:stretch;background:#07110b;overflow:auto}
+.auth-layout-premium{position:relative;width:100%;min-height:100dvh;max-height:none;height:100dvh;display:block;border:0;border-radius:0;overflow:hidden;background:#08130d;box-shadow:none}
+.auth-layout-premium .auth-story{position:absolute;inset:0;display:flex;justify-content:space-between;padding:clamp(24px,4vw,58px);background:radial-gradient(ellipse at 72% 66%,rgba(150,220,83,.18),transparent 27%),radial-gradient(ellipse at 18% 10%,rgba(74,129,77,.22),transparent 38%),linear-gradient(115deg,#07120c 0%,#12261a 52%,#08120c 100%);isolation:isolate}
+.auth-layout-premium .auth-story:before{background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:56px 56px;opacity:.45}
+.auth-scene-glow{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 80% 58%,rgba(184,242,106,.16),transparent 34%),linear-gradient(90deg,rgba(4,10,6,.2),transparent 55%,rgba(3,8,5,.24)}
+.auth-scene-shelf{position:absolute;right:0;top:10%;width:42%;height:54%;opacity:.45;background:repeating-linear-gradient(180deg,transparent 0 22%,rgba(203,238,145,.24) 22.2% 22.7%,transparent 23% 33%),linear-gradient(90deg,transparent,rgba(190,230,142,.05));filter:drop-shadow(0 0 18px rgba(183,240,108,.14));mask-image:linear-gradient(90deg,transparent,#000 35%,#000)}
+.auth-drink-art{position:absolute;right:clamp(4%,9vw,14%);bottom:10%;width:min(44vw,560px);height:min(55vh,430px);display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,24px);opacity:.8;filter:drop-shadow(0 24px 38px rgba(0,0,0,.4));z-index:0}
+.auth-can,.auth-bottle{position:relative;display:block;flex:0 0 auto;border:1px solid rgba(224,255,204,.24);box-shadow:inset 8px 0 15px rgba(255,255,255,.08),inset -9px 0 18px rgba(0,0,0,.38),0 0 25px rgba(171,238,102,.1)}
+.auth-can{width:17%;height:58%;border-radius:13px 13px 17px 17px;background:linear-gradient(90deg,#07150d,#244f29 35%,#a4d94f 53%,#1a3c22 77%,#07150d)}
+.auth-can:before,.auth-bottle:before{content:"";position:absolute;left:12%;right:12%;top:7%;height:4px;border-radius:4px;background:rgba(229,255,208,.52)}
+.auth-can:after{content:"H";position:absolute;inset:35% 0 auto;text-align:center;font:800 clamp(24px,4vw,52px) Manrope,sans-serif;color:rgba(220,255,180,.6);text-shadow:0 0 18px rgba(185,243,108,.35)}
+.auth-can-two{height:69%;background:linear-gradient(90deg,#070d0a,#1c2621 38%,#9bc84e 53%,#101a13 78%,#050a07)}
+.auth-bottle{width:13%;height:83%;border-radius:28% 28% 12px 12px;background:linear-gradient(90deg,#08140d,#4a7132 42%,#b4c96a 53%,#263d20 75%,#07110b)}
+.auth-bottle:before{top:-10%;left:28%;right:28%;height:13%;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#1a2b1b,#8da85b,#1b2a1b)}
+.auth-bottle-two{height:73%;background:linear-gradient(90deg,#090e0b,#49331c 40%,#a66b30 55%,#27190e 78%,#080b08)}
+.auth-ice{position:absolute;bottom:1%;left:12%;width:75%;height:9%;background:radial-gradient(ellipse,rgba(221,255,222,.28),transparent 68%);filter:blur(8px)}
+.auth-layout-premium .auth-brand-line{z-index:2}
+.auth-layout-premium .auth-story-copy{z-index:2;max-width:490px;margin:auto auto auto 2vw;padding-bottom:9vh}
+.auth-layout-premium .auth-story-copy h1{font-size:clamp(42px,6vw,78px);text-shadow:0 8px 30px rgba(0,0,0,.28)}
+.auth-layout-premium .auth-story-copy p{font-size:clamp(12px,1.2vw,15px);max-width:390px;color:#b1c4b1}
+.auth-layout-premium .auth-story-foot{z-index:2}
+.auth-panel-premium{position:absolute;z-index:5;right:clamp(22px,6vw,96px);bottom:clamp(22px,5vh,58px);width:min(430px,calc(100vw - 32px));padding:30px 30px 22px;border:1px solid rgba(224,246,222,.16);border-radius:24px;background:rgba(8,17,11,.78);backdrop-filter:blur(24px);box-shadow:0 25px 90px rgba(0,0,0,.4);color:#f4f8f1;overflow:visible}
+.auth-panel-premium .auth-heading h2{font-size:29px;color:#f5f8f2}
+.auth-panel-premium .auth-heading p{font-size:11px;line-height:1.65;color:#aab8aa;margin-bottom:20px}
+.auth-panel-premium .auth-heading .eyebrow{color:#b8ed82}
+.auth-panel-premium .auth-social-choice{display:flex;flex-direction:column;gap:10px}
+.auth-panel-premium .auth-social-btn{order:0!important;width:100%;height:54px;display:flex;align-items:center;gap:13px;padding:0 17px;border-radius:13px;border:1px solid rgba(236,246,234,.2);background:rgba(255,255,255,.96);color:#172018;font-size:12px;font-weight:800;transition:transform .18s,border-color .18s,box-shadow .18s}
+.auth-panel-premium .auth-social-btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.auth-panel-premium .auth-social-btn svg{width:21px;height:21px;flex:0 0 21px}
+.auth-panel-premium .auth-social-apple{background:#111;color:#fff;border-color:rgba(255,255,255,.22)}
+.auth-panel-premium .auth-social-label{flex:1;text-align:left}
+.auth-panel-premium .auth-social-arrow{font-size:15px;opacity:.55}
+.auth-last-used-chip{position:absolute;right:22px;top:-17px;display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(185,243,108,.28);border-radius:999px;background:#17291b;color:#d8f5c2;font-size:9px;font-weight:700;box-shadow:0 7px 20px rgba(0,0,0,.2)}
+.auth-last-dot{width:6px;height:6px;border-radius:50%;background:#b9f36c;box-shadow:0 0 9px #b9f36c}
+.auth-last-used-chip[hidden]{display:none}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:4px 0 0;color:#819184}
+.auth-divider span{height:1px;flex:1;background:rgba(236,246,234,.14)}
+.auth-divider small{font-size:9px}
+.auth-alternative-toggle{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:3px 0;border:0;background:transparent;color:#b9d4b4;font-size:10px;font-weight:600}
+.auth-alternative-toggle span{width:17px;height:17px;border:1px solid rgba(185,243,108,.35);border-radius:50%;display:grid;place-items:center;color:#c8f29e;font-size:13px}
+.auth-email-fallback{display:grid;gap:8px;padding:13px;margin-top:3px;border:1px solid rgba(236,246,234,.12);border-radius:13px;background:rgba(255,255,255,.045)}
+.auth-email-fallback[hidden]{display:none}
+.auth-email-fallback label{font-size:9px;color:#c7d5c8;font-weight:700}
+.auth-email-fallback input{width:100%;height:42px;border:1px solid rgba(236,246,234,.18);border-radius:9px;background:rgba(0,0,0,.2);padding:0 12px;color:white;font:inherit;font-size:13px;outline:0}
+.auth-email-fallback input:focus{border-color:#b9f36c}
+.auth-email-fallback button{height:41px;border:0;border-radius:9px;background:linear-gradient(135deg,#c9f58c,#98df4d);color:#172411;font-size:11px;font-weight:800}
+.auth-email-fallback button span{margin-left:8px}
+.auth-email-fallback small{font-size:8px;line-height:1.5;color:#91a294}
+.auth-panel-premium .auth-last-used{font-size:9px;color:#819184;text-align:center;margin:1px 0 0;min-height:12px}
+.auth-panel-premium .auth-status-message{font-size:10px;line-height:1.5;color:#f4c982;text-align:center;margin:0}
+.auth-panel-premium .auth-legal{margin-top:16px;color:#718273;font-size:8px}
+.auth-layout-premium .auth-mobile-brand{display:none}
+@media(max-width:760px){
+ .auth-layout-premium .auth-story{padding:22px 22px 0}
+ .auth-layout-premium .auth-story-copy{margin:20vh 0 auto;padding:0;max-width:360px}
+ .auth-layout-premium .auth-story-copy h1{font-size:clamp(37px,10vw,58px)}
+ .auth-layout-premium .auth-story-copy p{font-size:11px;max-width:280px}
+ .auth-layout-premium .auth-story-foot{display:none}
+ .auth-drink-art{right:-3%;bottom:34%;width:68vw;height:33vh;opacity:.43}
+ .auth-scene-shelf{top:8%;width:72%;height:38%}
+ .auth-panel-premium{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;padding:25px 19px 17px;border-radius:22px}
+ .auth-panel-premium .auth-heading h2{font-size:23px}
+ .auth-panel-premium .auth-heading p{font-size:10px;margin-bottom:15px}
+ .auth-panel-premium .auth-social-btn{height:49px}
+ .auth-panel-premium .auth-legal{margin-top:10px}
+ .auth-last-used-chip{right:17px;top:-14px;font-size:8px;padding:7px 9px}
+}
+@media(max-height:700px) and (min-width:761px){
+ .auth-panel-premium{bottom:14px;padding:20px 24px 15px}
+ .auth-layout-premium .auth-story-copy{padding-bottom:3vh}
+ .auth-layout-premium .auth-story-copy h1{font-size:46px}
+}
